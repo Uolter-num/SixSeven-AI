@@ -37,13 +37,14 @@ def load_norms(files):
         name = (
             "СП РК 3.06-101-2012*"
             if path.name == "norms.pdf"
-            else path.stem.replace("_", " ")
+            else path.stem.removesuffix(".pdf").replace("_", " ").replace("SP RK", "СП РК")
         )
 
         with pymupdf.open(path) as doc:
             documents.append({
                 "name": name,
-                "pages": len(doc)
+                "pages": len(doc),
+                "path": str(path)
             })
 
             for i, page in enumerate(doc):
@@ -305,6 +306,60 @@ if menu == "🏠 Главная":
             st.write("Просмотр предыдущих результатов анализа.")
 
     st.info("Выберите нужный раздел в боковом меню.")
+    st.stop()
+
+elif menu == "📚 Библиотека норм":
+    st.header("📚 Библиотека строительных норм")
+    st.caption("Учебная база. Актуальность редакций необходимо проверять отдельно.")
+    a, b = st.columns(2)
+    a.metric("Документов", len(documents))
+    b.metric("Страниц PDF", total_pages)
+    catalog, search = st.tabs(["Каталог документов", "Поиск по содержимому"])
+
+    with catalog:
+        query = st.text_input("Название или номер документа", key="library_query")
+        matches = [d for d in documents if query.strip().casefold() in d["name"].casefold()]
+        if not matches:
+            st.info("Документы не найдены.")
+        for d in matches:
+            path = Path(d["path"])
+            with st.container(border=True):
+                st.subheader("📄 " + d["name"])
+                st.caption(f"Страниц: {d['pages']}")
+                st.download_button("Скачать PDF", data=path.read_bytes(),
+                                   file_name=path.name, mime="application/pdf",
+                                   key="download_" + str(path))
+        if matches:
+            selected = st.selectbox("Документ для просмотра", range(len(matches)),
+                                    format_func=lambda i: matches[i]["name"])
+            d = matches[selected]
+            number = st.number_input("Страница PDF", min_value=1,
+                                     max_value=d["pages"], value=1, step=1,
+                                     key="preview_" + d["path"])
+            with pymupdf.open(d["path"]) as pdf:
+                page = pdf[int(number)-1]
+                st.image(page.get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5), alpha=False).tobytes("png"),
+                         caption=f"{d['name']} — страница PDF {number}")
+                with st.expander("Текст страницы"):
+                    st.text(page.get_text() or "Текстовый слой отсутствует.")
+
+    with search:
+        term = st.text_input("Ключевое слово или фраза", placeholder="Например: пандус", key="norm_term")
+        options = ["Все документы"] + [d["name"] for d in documents]
+        scope = st.selectbox("Искать в документе", options)
+        if term.strip():
+            needle = " ".join(term.casefold().split())
+            hits = [p for p in pages if (scope == "Все документы" or p["document"] == scope)
+                    and needle in " ".join(p["text"].casefold().split())]
+            st.write(f"Найдено страниц: {len(hits)}")
+            if not hits:
+                st.info("Попробуйте другую форму слова или более короткую фразу.")
+            for hit in hits[:30]:
+                with st.expander(f"{hit['document']} — страница PDF {hit['page']}"):
+                    st.text(hit["text"])
+            if len(hits) > 30:
+                st.caption("Показаны первые 30 страниц. Уточните запрос.")
+        st.caption("Поиск работает по текстовому слою PDF, без OCR и без обращения к Gemini.")
     st.stop()
 
 elif menu != "📋 Проверка проекта":
