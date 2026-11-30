@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+from uuid import uuid4
 import streamlit as st
 import pymupdf
 from pathlib import Path
@@ -10,6 +12,16 @@ st.set_page_config(
     page_icon="🏗️",
     layout="wide"
 )
+
+
+def save_check(kind, result, sources, details=""):
+    if not result or not result.strip():
+        return
+    history = st.session_state.setdefault("check_history", [])
+    history.insert(0, {"id": uuid4().hex, "kind": kind,
+        "date": datetime.now(timezone.utc).strftime("%d.%m.%Y %H:%M UTC"),
+        "result": result, "sources": sources, "details": details})
+    del history[30:]
 
 
 BASE_DIR = Path(__file__).parent
@@ -467,6 +479,7 @@ elif menu == "📐 Анализ чертежей":
                             if not response.text or not response.text.strip():
                                 raise ValueError("Пустой ответ")
                             st.session_state["drawing_analysis"] = {"signature": signature, "reviewed": reviewed, "result": response.text, "sources": context}
+                            save_check("Чертёж", response.text, context, reviewed)
                 except Exception:
                     st.error("Не удалось выполнить проверку. Проверьте доступ к Gemini.")
         result = st.session_state.get("drawing_analysis", {})
@@ -612,6 +625,36 @@ elif menu == "🧮 Калькуляторы":
         st.caption("Одна внутренняя поверхность четырёх стен прямоугольного помещения.")
     st.divider()
     st.caption("SixSeven AI — учебный инструмент. Не заменяет профессиональную экспертизу.")
+    st.stop()
+
+elif menu == "🕒 История проверок":
+    st.header("🕒 История проверок")
+    st.caption("До 30 последних проверок в текущей сессии. После перезагрузки страницы история может исчезнуть. Данные не сохраняются в общей базе.")
+    history = st.session_state.setdefault("check_history", [])
+    st.metric("Сохранено проверок", len(history))
+    if not history:
+        st.info("История пока пуста. Выполните проверку проекта или чертежа.")
+    else:
+        category = st.selectbox("Тип проверки", ["Все", "Проект", "Чертёж"])
+        confirm = st.checkbox("Подтверждаю удаление всей истории")
+        if st.button("Очистить историю", disabled=not confirm):
+            history.clear()
+            st.rerun()
+        for item in history:
+            if category != "Все" and item["kind"] != category:
+                continue
+            uid = item["id"]
+            with st.expander(f'{item["kind"]} · {item["date"]}'):
+                if item["details"]:
+                    st.text(item["details"])
+                st.markdown(item["result"])
+                if st.checkbox("Показать нормативные фрагменты", key="src_" + uid):
+                    st.text(item["sources"])
+                report = "\n\n".join([item["date"], item["kind"], item["details"], item["result"], item["sources"]])
+                st.download_button("Скачать отчёт", report.encode("utf-8-sig"), file_name=f"SixSeven_{uid[:8]}.txt", mime="text/plain", key="dl_" + uid)
+                if st.button("Удалить запись", key="del_" + uid):
+                    history.remove(item)
+                    st.rerun()
     st.stop()
 
 elif menu != "📋 Проверка проекта":
@@ -772,6 +815,7 @@ if st.button("Проверить проект", type="primary"):
                     response.text or "ИИ не вернул текст."
                 )
                 st.session_state["sources"] = context
+                save_check("Проект", response.text, context)
 
         except Exception as e:
             st.error(
