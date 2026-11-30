@@ -178,8 +178,65 @@ with st.sidebar:
     st.caption("Команда SixSeven | Ажиоз 25-13")
 
 
-st.divider()
-st.header("Проверка проектного решения")
+
+if menu == "🏠 Главная":
+    st.header("Добро пожаловать в SixSeven AI")
+
+    st.write(
+        "Ваш интеллектуальный помощник "
+        "в архитектуре и проектировании."
+    )
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.metric("Нормативных страниц", len(pages))
+
+    with col2:
+        st.metric("Версия платформы", "2.0")
+
+    with col3:
+        st.metric("Искусственный интеллект", "Gemini")
+
+    st.divider()
+    st.header("Возможности платформы")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        with st.container(border=True):
+            st.subheader("📋 Проверка проекта")
+            st.write("Поиск возможных нарушений строительных норм.")
+
+        with st.container(border=True):
+            st.subheader("📐 Анализ чертежей")
+            st.write("Анализ архитектурной документации.")
+
+        with st.container(border=True):
+            st.subheader("💬 ИИ-консультант")
+            st.write("Ответы на вопросы по строительным нормам.")
+
+    with col2:
+        with st.container(border=True):
+            st.subheader("🧮 Калькуляторы")
+            st.write("Архитектурные расчёты и размеры.")
+
+        with st.container(border=True):
+            st.subheader("📚 Библиотека норм")
+            st.write("Поиск информации в нормативных документах.")
+
+        with st.container(border=True):
+            st.subheader("🕒 История проверок")
+            st.write("Просмотр предыдущих результатов анализа.")
+
+    st.info("Выберите нужный раздел в боковом меню.")
+    st.stop()
+
+elif menu != "📋 Проверка проекта":
+    st.header(menu)
+    st.info("Раздел находится в разработке.")
+    st.stop()
+
 
 description = st.text_area(
     "Введите описание проекта",
