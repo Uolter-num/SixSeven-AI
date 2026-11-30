@@ -129,13 +129,54 @@ st.markdown("""
 st.caption("Команда SixSeven | Ажиоз 25-13")
 
 
+
 with st.sidebar:
-    st.header("База знаний")
-    st.success("Нормативный документ подключён")
-    st.write("СП РК 3.06-101-2012*")
-    st.metric("Количество страниц", len(pages))
-    st.write("ИИ: Google Gemini")
-    st.info("Учебный прототип. Редакция 2019 года.")
+    st.markdown("""
+    <div style="text-align:center; padding:15px;">
+        <div style="font-size:65px; font-weight:900;
+        color:#C4B5FD; text-shadow:0 0 20px #8B5CF6;">
+            67
+        </div>
+        <div style="font-size:23px; font-weight:700;">
+            SixSeven AI
+        </div>
+        <div style="color:#A78BFA; font-size:12px;">
+            ARCHITECTURE INTELLIGENCE
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.divider()
+    st.caption("РАБОЧЕЕ ПРОСТРАНСТВО")
+
+    menu = st.radio(
+        "Навигация",
+        [
+            "🏠 Главная",
+            "📋 Проверка проекта",
+            "📐 Анализ чертежей",
+            "💬 ИИ-консультант",
+            "🧮 Калькуляторы",
+            "📚 Библиотека норм",
+            "🕒 История проверок"
+        ],
+        index=1,
+        label_visibility="collapsed"
+    )
+
+    st.divider()
+
+    with st.expander("📚 База знаний"):
+        st.success("Документ подключён")
+        st.write("СП РК 3.06-101-2012*")
+        st.metric("Количество страниц", len(pages))
+        st.write("ИИ: Google Gemini")
+        st.caption("Редакция 2019 года")
+
+    st.divider()
+    st.caption("SixSeven AI · Version 2.0")
+    st.caption("Команда SixSeven | Ажиоз 25-13")
+
 
 st.divider()
 st.header("Проверка проектного решения")
