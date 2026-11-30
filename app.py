@@ -538,6 +538,82 @@ elif menu == "💬 ИИ-консультант":
     st.caption("История хранится только в текущей сессии. Ответы не являются официальной экспертизой.")
     st.stop()
 
+elif menu == "🧮 Калькуляторы":
+    import math
+    st.header("🧮 Архитектурные калькуляторы")
+    st.caption("Учебные геометрические расчёты без Gemini API. Не являются проверкой нормативов.")
+    kind = st.selectbox("Выберите калькулятор", ["Пандус", "Лестница", "Масштаб чертежа", "Площадь помещения", "Объём помещения", "Уклон кровли", "Площадь стен"])
+
+    def positive(label, default, unit_step=0.1):
+        return st.number_input(label, min_value=0.01, value=float(default), step=float(unit_step), format="%.2f")
+
+    if kind == "Пандус":
+        h = positive("Перепад высот, м", 0.5)
+        mode = st.radio("Исходные данные", ["Горизонтальная длина", "Заданный уклон"])
+        if mode == "Горизонтальная длина":
+            run = positive("Горизонтальная длина, м", 10)
+        else:
+            slope = positive("Заданный уклон, %", 5)
+            run = h * 100 / slope
+        a,b,c = st.columns(3)
+        a.metric("Уклон", f"{100*h/run:.2f}%")
+        b.metric("Горизонтальная длина", f"{run:.2f} м")
+        c.metric("Наклонная длина", f"{math.hypot(h,run):.2f} м")
+        st.caption("Без учёта площадок, ограждений и других требований доступности.")
+    elif kind == "Лестница":
+        h = positive("Высота между этажами, мм", 3000, 50)
+        target = positive("Желаемая высота подступенка, мм", 150, 5)
+        tread = positive("Ширина проступи, мм", 300, 10)
+        n = max(1, math.ceil(h/target))
+        a,b,c = st.columns(3)
+        a.metric("Подступенков", n)
+        b.metric("Высота подступенка", f"{h/n:.1f} мм")
+        c.metric("Проекция одного марша", f"{(n-1)*tread:.0f} мм")
+        st.write(f"2h + b = {2*h/n+tread:.1f} мм")
+        st.caption("Условная геометрия прямого марша: верхний этаж заменяет последнюю проступь. Площадки и нормативные ограничения не учтены.")
+    elif kind == "Масштаб чертежа":
+        scale = st.number_input("Знаменатель масштаба 1:N", min_value=1, value=100, step=1)
+        mode = st.radio("Направление перевода", ["Реальность → чертёж", "Чертёж → реальность"])
+        x = positive("Исходный размер, мм", 6000 if mode == "Реальность → чертёж" else 60, 1)
+        result = x/scale if mode == "Реальность → чертёж" else x*scale
+        st.metric("Результат", f"{result:.2f} мм")
+    elif kind in ("Площадь помещения", "Объём помещения"):
+        l = positive("Длина, м", 5)
+        w = positive("Ширина, м", 4)
+        st.metric("Площадь прямоугольного помещения", f"{l*w:.2f} м²")
+        if kind == "Объём помещения":
+            h = positive("Высота, м", 3)
+            st.metric("Объём", f"{l*w*h:.2f} м³")
+    elif kind == "Уклон кровли":
+        mode = st.radio("Исходные данные", ["Перепад и горизонтальная длина", "Угол", "Проценты"])
+        if mode == "Перепад и горизонтальная длина":
+            h = st.number_input("Перепад высот, м", min_value=0.0, value=1.0)
+            run = positive("Горизонтальная длина ската, м", 5)
+            ratio = h/run
+        elif mode == "Угол":
+            angle = st.number_input("Угол, градусы", min_value=0.0, max_value=89.9, value=30.0)
+            ratio = math.tan(math.radians(angle))
+        else:
+            ratio = st.number_input("Уклон, %", min_value=0.0, value=20.0)/100
+        a,b = st.columns(2)
+        a.metric("Угол", f"{math.degrees(math.atan(ratio)):.2f}°")
+        b.metric("Уклон", f"{ratio*100:.2f}%")
+    else:
+        l = positive("Длина помещения, м", 5)
+        w = positive("Ширина помещения, м", 4)
+        h = positive("Высота стен, м", 3)
+        openings = st.number_input("Суммарная площадь окон и дверей, м²", min_value=0.0, value=4.0)
+        gross = 2*(l+w)*h
+        st.metric("Площадь стен до вычета", f"{gross:.2f} м²")
+        if openings > gross:
+            st.error("Площадь проёмов превышает площадь стен.")
+        else:
+            st.metric("Площадь стен без проёмов", f"{gross-openings:.2f} м²")
+        st.caption("Одна внутренняя поверхность четырёх стен прямоугольного помещения.")
+    st.divider()
+    st.caption("SixSeven AI — учебный инструмент. Не заменяет профессиональную экспертизу.")
+    st.stop()
+
 elif menu != "📋 Проверка проекта":
     st.header(menu)
     st.info("Раздел находится в разработке.")
