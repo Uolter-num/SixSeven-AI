@@ -36,9 +36,98 @@ def find_norms(query):
         for i in indices if scores[i] > 0
     )
 
-st.title("🏗️ SixSeven AI")
-st.subheader("ИИ-ассистент по строительным нормам РК")
+
+st.markdown("""
+<style>
+.hero67 {
+    background: linear-gradient(135deg, #191B30, #35205C);
+    border: 1px solid #6246A0;
+    border-radius: 24px;
+    padding: 35px;
+    margin-bottom: 25px;
+    overflow: hidden;
+    text-align: center;
+}
+
+.logo67 {
+    font-size: 110px;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 12px;
+    color: #C4B5FD;
+    text-shadow: 0 0 35px #8B5CF6;
+}
+
+.six {
+    display: inline-block;
+    animation: move67 1.6s ease-in-out infinite alternate;
+}
+
+.seven {
+    display: inline-block;
+    animation: move67 1.6s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes move67 {
+    from { transform: translateY(-8px) rotate(-5deg); }
+    to { transform: translateY(8px) rotate(5deg); }
+}
+
+.hero-title {
+    font-size: 38px;
+    font-weight: 800;
+    color: #FFFFFF;
+}
+
+.hero-text {
+    color: #C4B5FD;
+    font-size: 17px;
+    margin-top: 10px;
+}
+
+.version67 {
+    color: #A78BFA;
+    font-size: 12px;
+    letter-spacing: 4px;
+    margin-top: 20px;
+}
+
+.stButton > button {
+    border-radius: 12px;
+    font-weight: 600;
+    min-height: 45px;
+}
+
+.stTextArea textarea {
+    border-radius: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .six, .seven {
+        animation: none;
+    }
+}
+</style>
+
+<div class="hero67">
+    <div class="logo67">
+        <span class="six">6</span><span class="seven">7</span>
+    </div>
+    <div class="hero-title">SixSeven AI</div>
+    <div class="hero-text">
+        Проектируй. Проверяй. Улучшай.
+    </div>
+    <div class="hero-text">
+        ИИ-ассистент по строительным нормам Казахстана
+    </div>
+    <div class="version67">
+        ARCHITECTURE INTELLIGENCE · 2.0
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
 st.caption("Команда SixSeven | Ажиоз 25-13")
+
 
 with st.sidebar:
     st.header("База знаний")
