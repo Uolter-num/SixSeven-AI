@@ -109,8 +109,8 @@ def pdf_download(result, kind, key, details="", sources="", date=""):
     if st.button('Подготовить PDF-отчёт', key='prepare_'+key):
         try:
             st.session_state['pdf_'+key] = (result, details, sources, make_pdf(result,kind,details,sources,date))
-        except Exception:
-            st.error('Не удалось сформировать PDF. TXT-отчёт остаётся доступным.')
+        except Exception as e:
+            st.error(f"Ошибка PDF: {e}")
     cached = st.session_state.get('pdf_'+key)
     if cached and cached[:3] == (result, details, sources):
         st.download_button('Скачать PDF-отчёт', cached[3], file_name='SixSeven_'+key+'.pdf', mime='application/pdf', key='pdf_dl_'+key)
