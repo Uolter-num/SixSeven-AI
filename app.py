@@ -354,7 +354,7 @@ def comparison_rows(result):
 
 def show_comparison(history):
     st.header('🔄 Сравнение проектов')
-    st.caption('Сравнивайте две проверки одного объекта с одинаковыми требованиями. Нового запроса в Gemini нет.')
+    st.caption('Сравнивайте две проверки одного объекта. Счётчики показывают изменения статусов ИИ, а не подтверждённое устранение нарушений. Нового запроса в Gemini нет.')
     kind = st.radio('Тип проверок', ['Проект', 'Чертёж'], horizontal=True, key='compare_kind')
     items = [item for item in history if item['kind'] == kind]
     if len(items) < 2:
@@ -390,9 +390,8 @@ def show_comparison(history):
         v = y[0] if len(y) == 1 else None
         change = 'Нет однозначной пары'
         if comparable:
-            if u[2].strip().casefold() != v[2].strip().casefold():
-                change = 'Требование изменилось — уточнить'
-            elif u[3] == 'не соответствует' and v[3] == 'соответствует':
+            different = u[2].strip().casefold() != v[2].strip().casefold()
+            if u[3] == 'не соответствует' and v[3] == 'соответствует':
                 change = 'Устранено по ответам ИИ'; fixed += 1
             elif u[3] == 'соответствует' and v[3] == 'не соответствует':
                 change = 'Новое несоответствие по ИИ'; worsened += 1
@@ -400,12 +399,14 @@ def show_comparison(history):
                 change = 'Статус без изменений'
             else:
                 change = 'Статус изменился — уточнить'
+            if different:
+                change += ' (текст требования различается — сверить)'
         output.append({'Параметр': (x or y)[0][0], 'До': u[1] if u else '—', 'После': v[1] if v else '—', 'Требование до': u[2] if u else '—', 'Требование после': v[2] if v else '—', 'Статус до': u[3] if u else '—', 'Статус после': v[3] if v else '—', 'Изменение': change})
     c1, c2 = st.columns(2)
     c1.metric('Устранено по ответам ИИ', fixed)
     c2.metric('Новые несоответствия по ИИ', worsened)
     st.dataframe(output, use_container_width=True, hide_index=True)
-    st.caption('Сопоставление по названиям параметров и тексту требований. Различия формулировок могут мешать сравнению. Результаты ИИ требуют проверки специалистом; это не экспертиза.')
+    st.caption('Счётчики отражают изменения статусов ИИ для однозначно совпавших названий параметров, даже если текст требований различается. Такие требования необходимо сверить отдельно. Результаты ИИ требуют проверки специалистом; это не экспертиза.')
 
 
 def show_statistics(result):
