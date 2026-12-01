@@ -34,16 +34,28 @@ def make_pdf(result, kind, details="", sources="", date=""):
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle
-    # ReportLab bundles the Cyrillic-capable Vera fonts only partially;
-    # prefer DejaVu on Linux (including Streamlit Community Cloud).
+    # Use installed Cyrillic fonts, including Debian's alternate font paths.
+    from reportlab.pdfbase import pdfmetrics
     candidates = [Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),
-                  Path('/usr/share/fonts/dejavu/DejaVuSans.ttf'),
+                  Path('/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf'),
                   Path('/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf'),
+                  Path('/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf'),
                   Path('C:/Windows/Fonts/arial.ttf')]
-    font = next((p for p in candidates if p.is_file()), None)
-    if font is None:
-        raise RuntimeError('Не найден шрифт с кириллицей')
-    pdfmetrics.registerFont(TTFont('SixSeven', str(font)))
+    for root in (Path('/usr/share/fonts'), Path('/usr/local/share/fonts'), Path(__file__).parent / 'fonts'):
+        if root.is_dir():
+            candidates.extend(root.rglob('*.ttf'))
+    for font in dict.fromkeys(candidates):
+        if not font.is_file():
+            continue
+        try:
+            face = TTFont('SixSeven', str(font))
+            if all(ord(c) in face.face.charWidths for c in 'АяЁёӘәҒғҚқҢңӨөҰұҮүІіҺһ'):
+                pdfmetrics.registerFont(face)
+                break
+        except Exception:
+            continue
+    else:
+        raise RuntimeError('Не найден подходящий шрифт. Проверьте packages.txt: fonts-dejavu-core')
     purple = colors.HexColor('#6246A0')
     body = ParagraphStyle('body', fontName='SixSeven', fontSize=9, leading=14, spaceAfter=6, splitLongWords=1)
     heading = ParagraphStyle('heading', parent=body, fontSize=13, leading=18, textColor=purple, spaceBefore=12, spaceAfter=8)
@@ -72,7 +84,7 @@ def make_pdf(result, kind, details="", sources="", date=""):
                     i += 1
                 if rows and len(rows[0]) == 4 and all(len(r)==4 for r in rows):
                     data = [[para(x, white if j==0 else cell) for x in row] for j,row in enumerate(rows)]
-                    table = LongTable(data, colWidths=[105,80,225,101], repeatRows=1, splitInRow=1)
+                    table = LongTable(data, colWidths=[100,75,215,115], repeatRows=1, splitInRow=1)
                     commands = [('BACKGROUND',(0,0),(-1,0),purple),('VALIGN',(0,0),(-1,-1),'TOP'),('GRID',(0,0),(-1,-1),0.4,colors.HexColor('#DDD6FE')),('TOPPADDING',(0,0),(-1,-1),7),('BOTTOMPADDING',(0,0),(-1,-1),7)]
                     for j,row in enumerate(rows[1:],1):
                         status=row[-1].casefold()
