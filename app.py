@@ -91,6 +91,8 @@ def save_check(kind, result, sources, details=""):
 sync_history()
 
 
+TRANSLATIONS.update({'Не удалось сформировать PDF. TXT-отчёт остаётся доступным.': 'PDF есебін жасау мүмкін болмады. TXT есебін жүктеуге болады.'})
+
 def make_pdf(result, kind, details="", sources="", date=""):
     import re
     from io import BytesIO
@@ -100,7 +102,8 @@ def make_pdf(result, kind, details="", sources="", date=""):
     from reportlab.lib.pagesizes import A4
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle, Table, KeepTogether
+    from reportlab.graphics.shapes import Drawing, Wedge, Circle, String
     # Matplotlib includes DejaVu Sans as a fallback.
     candidates = [Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),
                   Path(__file__).parent / 'fonts' / 'DejaVuSans.ttf']
@@ -122,7 +125,7 @@ def make_pdf(result, kind, details="", sources="", date=""):
         pdfmetrics.registerFont(face)
     purple = colors.HexColor('#6246A0')
     body = ParagraphStyle('body', fontName='SixSeven', fontSize=9, leading=12, spaceAfter=4, splitLongWords=1)
-    heading = ParagraphStyle('heading', parent=body, fontSize=13, leading=18, textColor=purple, spaceBefore=9, spaceAfter=5)
+    heading = ParagraphStyle('heading', parent=body, fontSize=13, leading=18, textColor=purple, spaceBefore=9, spaceAfter=5, keepWithNext=True)
     cell = ParagraphStyle('cell', parent=body, fontSize=8, leading=11, spaceAfter=0)
     white = ParagraphStyle('white', parent=cell, textColor=colors.white)
     def para(value, style=body):
@@ -131,6 +134,35 @@ def make_pdf(result, kind, details="", sources="", date=""):
         return Paragraph(escape(value).replace('\n', '<br/>'), style)
     story = [para(tr('Отчёт: ') + tr(kind), heading), para(date or datetime.now(timezone.utc).strftime('%d.%m.%Y %H:%M UTC')),
              para(tr('Предварительная учебная проверка. Не является официальной экспертизой.'))]
+    counts = count_statuses(result)
+    total = sum(counts.values())
+    story.append(para(tr('Статистика результатов проверки'), heading))
+    if total:
+        categories = [('соответствует', 'Соответствуют', '#22C55E'),
+                      ('не соответствует', 'Несоответствия', '#EF4444'),
+                      ('недостаточно данных', 'Недостаточно данных', '#EAB308'),
+                      ('рекомендация', 'Рекомендации', '#3B82F6')]
+        drawing = Drawing(145, 145)
+        angle = 90
+        for key, label, color in categories:
+            sweep = 360 * counts[key] / total
+            if sweep >= 359.999:
+                drawing.add(Circle(72, 72, 60, fillColor=colors.HexColor(color), strokeColor=None))
+            elif sweep:
+                drawing.add(Wedge(72, 72, 60, angle, angle+sweep, fillColor=colors.HexColor(color), strokeColor=None))
+            angle += sweep
+        drawing.add(Circle(72, 72, 38, fillColor=colors.white, strokeColor=None))
+        drawing.add(String(72, 65, str(total), fontName='SixSeven', fontSize=22, textAnchor='middle', fillColor=purple))
+        rows = [[para(tr('Статус'), white), para(tr('Количество'), white), para(tr('Доля'), white)]]
+        for key, label, color in categories:
+            rows.append([para(tr(label), cell), para(counts[key], cell), para(f'{counts[key]/total:.1%}', cell)])
+        legend = Table(rows, colWidths=[160,75,60])
+        legend.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),purple), ('VALIGN',(0,0),(-1,-1),'MIDDLE'), ('TOPPADDING',(0,0),(-1,-1),7), ('BOTTOMPADDING',(0,0),(-1,-1),7)] + [('LINEBELOW',(0,i),(-1,i),1,colors.HexColor(c[2])) for i,c in enumerate(categories,1)]))
+        panel = Table([[drawing, legend]], colWidths=[160, 345])
+        panel.setStyle(TableStyle([('VALIGN',(0,0),(-1,-1),'MIDDLE')]))
+        story.append(KeepTogether([para(tr('Строк с распознанным статусом') + ': ' + str(total)), panel, para(tr('Доли рассчитаны по распознанным строкам таблицы ИИ, а не по всем требованиям к зданию. Это не оценка безопасности или официального соответствия проекта.'))]))
+    else:
+        story.append(para(tr('Статистика недоступна: не найдена таблица с распознаваемыми статусами.')))
     if details:
         story.append(para(tr('Исходные данные'), heading))
         preview = details.strip()[:1800]
@@ -145,7 +177,7 @@ def make_pdf(result, kind, details="", sources="", date=""):
             if line.startswith('|') and line.count('|') >= 2:
                 rows = []
                 while i < len(lines) and lines[i].strip().startswith('|'):
-                    parts = [x.strip() for x in lines[i].strip().strip('|').split('|')]
+                    parts = [x.strip() for x in re.split(r'(?<!\\)\|', lines[i].strip().strip('|'))]
                     if not all(re.fullmatch(r'[:\-\s]+', x) for x in parts):
                         rows.append(parts)
                     i += 1
@@ -174,7 +206,7 @@ def make_pdf(result, kind, details="", sources="", date=""):
         for match in re.finditer(r'^Документ: ([^\n]+)\nСтраница PDF: (\d+)', sources, re.M):
             references.setdefault(match.group(1).strip(), set()).add(int(match.group(2)))
         for document, numbers in references.items():
-            story.append(para(document + ' — страницы PDF: ' + ', '.join(map(str, sorted(numbers)))))
+            story.append(para(document + ' — ' + tr('Страниц PDF') + ': ' + ', '.join(map(str, sorted(numbers)))))
         story.append(para(tr('Перечислены страницы, найденные поиском, а не подтверждённые ссылки. Полные фрагменты доступны в интерфейсе сайта.')))
     buffer = BytesIO()
     def decorate(canvas, doc):
@@ -184,7 +216,7 @@ def make_pdf(result, kind, details="", sources="", date=""):
         canvas.setFont('SixSeven',13); canvas.drawString(85,h-31,'SixSeven AI')
         canvas.setFont('SixSeven',8); canvas.drawString(85,h-45,'ARCHITECTURE INTELLIGENCE')
         canvas.setFillColor(purple); canvas.setFont('SixSeven',8); canvas.drawString(36,25,'SixSeven AI · '+tr('Учебный отчёт')); canvas.drawRightString(w-36,25,f"{tr('Страница')} {doc.page}")
-    SimpleDocTemplate(buffer,pagesize=A4,leftMargin=36,rightMargin=36,topMargin=82,bottomMargin=42,title='SixSeven AI — '+kind).build(story,onFirstPage=decorate,onLaterPages=decorate)
+    SimpleDocTemplate(buffer,pagesize=A4,leftMargin=36,rightMargin=36,topMargin=82,bottomMargin=42,title='SixSeven AI — '+tr(kind)).build(story,onFirstPage=decorate,onLaterPages=decorate)
     return buffer.getvalue()
 
 
@@ -193,7 +225,7 @@ def pdf_download(result, kind, key, details="", sources="", date=""):
         try:
             st.session_state['pdf_'+key] = (result, details, sources, st.session_state["ui_language"], make_pdf(result,kind,details,sources,date))
         except Exception as e:
-            st.error('Не удалось сформировать PDF. TXT-отчёт остаётся доступным.')
+            st.error(tr('Не удалось сформировать PDF. TXT-отчёт остаётся доступным.'))
             import logging
             logging.exception('PDF generation failed')
     cached = st.session_state.get('pdf_'+key)
