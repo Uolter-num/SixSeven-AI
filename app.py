@@ -27,8 +27,30 @@ TRANSLATIONS.update({"Условная схема, не в масштабе. Р�
 
 TRANSLATIONS.update({'Соответствуют':'Сәйкес келеді','Несоответствия':'Сәйкессіздіктер','Недостаточно данных':'Деректер жеткіліксіз','Рекомендации':'Ұсыныстар','Статус':'Мәртебе','Количество':'Саны','Доля':'Үлес','Отчёт: ':'Есеп: ','Анализ чертежа':'Сызбаны талдау','Проверка проекта':'Жобаны тексеру','Источники поиска':'Іздеу дереккөздері','Учебный отчёт':'Оқу есебі','Страница':'Бет','Предварительная учебная проверка. Не является официальной экспертизой.':'Алдын ала оқу тексеруі. Ресми сараптама емес.','Исходные данные сокращены. Полный текст доступен в исходном проекте.':'Бастапқы деректер қысқартылды. Толық мәтін бастапқы жобада қолжетімді.','Перечислены страницы, найденные поиском, а не подтверждённые ссылки. Полные фрагменты доступны в интерфейсе сайта.':'Іздеу арқылы табылған беттер көрсетілген, сілтемелер расталмаған. Толық үзінділер сайтта қолжетімді.','Статистика недоступна: не найдена таблица с распознаваемыми статусами.':'Статистика қолжетімсіз: мәртебелер кестесі табылмады.','Доли рассчитаны по распознанным строкам таблицы ИИ, а не по всем требованиям к зданию. Это не оценка безопасности или официального соответствия проекта.':'Үлестер ғимараттың барлық талаптары бойынша емес, ЖИ кестесінің танылған жолдары бойынша есептелген. Бұл қауіпсіздікті немесе ресми сәйкестікті бағалау емес.'})
 st.session_state.setdefault('ui_language', 'ru')
+REPORT_LABELS = {
+    "Краткое описание проекта": "Жобаның қысқаша сипаттамасы",
+    "Результаты проверки": "Тексеру нәтижелері",
+    "Обнаруженные несоответствия": "Анықталған сәйкессіздіктер",
+    "Нормативные пункты и страницы PDF": "Нормативтік тармақтар және PDF беттері",
+    "Рекомендации по исправлению": "Түзету бойынша ұсыныстар",
+    "Какие данные необходимо уточнить": "Нақтылауды қажет ететін деректер",
+    "Общий вывод": "Жалпы қорытынды",
+    "В проекте": "Жобада", "Требование": "Талап", "Статус": "Мәртебе",
+}
+
+def localize_report(text):
+    if st.session_state['ui_language'] != 'kk':
+        return text
+    lines = []
+    for line in text.splitlines():
+        if line.lstrip().startswith('#') or (line.startswith('|') and 'Параметр' in line and 'Статус' in line):
+            for ru, kk in REPORT_LABELS.items():
+                line = line.replace(ru, kk)
+        lines.append(line)
+    return '\n'.join(lines)
+
 def language_instruction():
-    return ('Весь ответ строго на казахском языке. Заголовок последнего столбца: Мәртебе. Статусы только: Сәйкес келеді, Сәйкес келмейді, Деректер жеткіліксіз, Ұсыныс. Итоговый заголовок: Жалпы қорытынды. Названия нормативов и цитаты сохраняй в оригинале.' if st.session_state['ui_language']=='kk' else 'Весь ответ строго на русском языке. Заголовок последнего столбца: Статус.')
+    return ('Весь ответ строго на казахском языке, включая все заголовки разделов и столбцов таблицы, даже если шаблон на русском. Не смешивай языки, кроме оригинальных названий нормативов и цитат. Заголовок последнего столбца: Мәртебе. Статусы только: Сәйкес келеді, Сәйкес келмейді, Деректер жеткіліксіз, Ұсыныс. Итоговый заголовок: Жалпы қорытынды. Названия нормативов и цитаты сохраняй в оригинале.' if st.session_state['ui_language']=='kk' else 'Весь ответ строго на русском языке. Заголовок последнего столбца: Статус.')
 
 def normalize_status(status):
     for ru in ('не соответствует','недостаточно данных','соответствует','рекомендация'):
@@ -199,7 +221,7 @@ def make_pdf(result, kind, details="", sources="", date=""):
             elif line and line != '---':
                 story.append(para(line))
             i += 1
-    add_text(result)
+    add_text(localize_report(result))
     if sources:
         story.append(para(tr('Источники поиска'), heading))
         references = {}
@@ -221,16 +243,17 @@ def make_pdf(result, kind, details="", sources="", date=""):
 
 
 def pdf_download(result, kind, key, details="", sources="", date=""):
-    if st.button(tr('Подготовить PDF-отчёт'), key='prepare_'+key):
-        try:
-            st.session_state['pdf_'+key] = (result, details, sources, st.session_state["ui_language"], make_pdf(result,kind,details,sources,date))
-        except Exception as e:
-            st.error(tr('Не удалось сформировать PDF. TXT-отчёт остаётся доступным.'))
-            import logging
-            logging.exception('PDF generation failed')
+    signature = (result, details, sources, st.session_state["ui_language"], date, kind)
     cached = st.session_state.get('pdf_'+key)
-    if cached and cached[:4] == (result, details, sources, st.session_state["ui_language"]):
-        st.download_button(tr('Скачать PDF-отчёт'), cached[4], file_name='SixSeven_'+key+'.pdf', mime='application/pdf', key='pdf_dl_'+key)
+    try:
+        if not cached or cached[:-1] != signature:
+            cached = (*signature, make_pdf(result, kind, details, sources, date))
+            st.session_state['pdf_'+key] = cached
+        st.download_button(tr('Скачать PDF-отчёт'), cached[-1], file_name='SixSeven_'+key+'.pdf', mime='application/pdf', key='pdf_dl_'+key, on_click='ignore')
+    except Exception:
+        st.error(tr('Не удалось сформировать PDF. TXT-отчёт остаётся доступным.'))
+        import logging
+        logging.exception('PDF generation failed')
 
 
 BASE_DIR = Path(__file__).parent
@@ -368,7 +391,7 @@ CHECK_RULES = """Проверяй каждый предоставленный п
 Отделяй рекомендации от обязательных требований. Не подтверждай соответствие,
 если область применения требования или тип здания не установлены.
 Если нужный фрагмент не найден, явно укажи это для данного параметра.
-Проверь арифметику, единицы и согласованность таблицы с выводами.
+Проверь арифметику, единицы и согласованность таблицы с выводами. Равенство включённому пределу (например 1200 мм при минимуме 1200 мм) не является числовым нарушением. Если применимость неизвестна, ставь «Недостаточно данных».
 Явно отмечай рекомендательные положения; их невыполнение само по себе не является нарушением обязательной нормы.
 Не используй статус «Соответствует», если не подтверждены все условия применимости, включая класс здания, когда он указан в норме.
 Если нарушения не подтверждены, но есть непроверенные параметры, пиши «Подтверждённых нарушений не установлено; проверка неполная», а не «Несоответствия не выявлены» без оговорок.
@@ -625,7 +648,7 @@ def reviewed_answer(client, prompt, context, project):
         final, replaced = re.subn(pattern, lambda m: m.group(1) + "\n\n" + summary + "\n\n", final, count=1)
         if not replaced:
             final += ("\n\n### Кесте мәртебелерінің жиынтығы\n\n" if st.session_state["ui_language"] == "kk" else "\n\n### Сводка статусов таблицы\n\n") + summary
-    return clean_answer(final)
+    return localize_report(clean_answer(final))
 
 
 st.markdown("""
@@ -728,6 +751,10 @@ with st.sidebar:
     st.radio("Язык / Тіл", ["ru", "kk"], format_func=lambda x: "Русский" if x == "ru" else "Қазақша", horizontal=True, key="language_widget", index=0 if st.session_state["ui_language"] == "ru" else 1, on_change=lambda: st.session_state.update(ui_language=st.session_state["language_widget"]))
     st.caption(tr("РАБОЧЕЕ ПРОСТРАНСТВО"))
 
+    navigation_options = ["🏠 Главная", "📋 Проверка проекта", "📐 Анализ чертежей", "💬 ИИ-консультант", "🧮 Калькуляторы", "📚 Библиотека норм", "🕒 История проверок", "🔄 Сравнение проектов"]
+    st.session_state.setdefault("saved_navigation", navigation_options[0])
+    if "main_navigation" not in st.session_state:
+        st.session_state["main_navigation"] = st.session_state["saved_navigation"]
     menu = st.radio(
         "Навигация / Навигация",
         [
@@ -740,8 +767,9 @@ with st.sidebar:
             "🕒 История проверок",
             "🔄 Сравнение проектов"
         ], format_func=tr,
-        index=0,
-        label_visibility="collapsed", key="main_navigation"
+        index=None,
+        label_visibility="collapsed", key="main_navigation",
+        on_change=lambda: st.session_state.update(saved_navigation=st.session_state["main_navigation"])
     )
 
     st.divider()
@@ -780,6 +808,7 @@ TRANSLATIONS.update({
 
 def navigate_home(destination):
     st.session_state["main_navigation"] = destination
+    st.session_state["saved_navigation"] = destination
 
 
 if menu == "🏠 Главная":
