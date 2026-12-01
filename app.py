@@ -258,6 +258,64 @@ CHECK_RULES = """Проверяй каждый предоставленный п
 MODEL = "gemini-3.5-flash-lite"
 
 
+def count_statuses(result):
+    import re
+    labels = ("не соответствует", "недостаточно данных", "соответствует", "рекомендация")
+    counts = dict.fromkeys(labels, 0)
+    in_status_table = False
+    for line in result.splitlines():
+        line = line.strip()
+        if not line.startswith("|"):
+            in_status_table = False
+            continue
+        cells = re.split(r"(?<!\\)\|", line.strip("|"))
+        if len(cells) != 4:
+            continue
+        status = re.sub(r"[🟢🔴🟡🔵*`_\ufe0f]", "", cells[-1]).strip().casefold()
+        if status == "статус":
+            in_status_table = True
+            continue
+        if not in_status_table:
+            continue
+        for label in labels:
+            if status == label or status.startswith(label + " ("):
+                counts[label] += 1
+                break
+    return counts
+
+
+def show_statistics(result):
+    counts = count_statuses(result)
+    total = sum(counts.values())
+    if not total:
+        st.caption("Статистика недоступна: не найдена таблица с распознаваемыми статусами.")
+        return
+    st.subheader("Статистика результатов проверки")
+    st.metric("Строк с распознанным статусом", total)
+    categories = [("соответствует", "Соответствуют", "#22C55E"),
+                  ("не соответствует", "Несоответствия", "#EF4444"),
+                  ("недостаточно данных", "Недостаточно данных", "#EAB308"),
+                  ("рекомендация", "Рекомендации", "#3B82F6")]
+    for pair in (categories[:2], categories[2:]):
+        for col, (key, label, color) in zip(st.columns(2), pair):
+            col.metric(label, counts[key])
+    import altair as alt
+    data = [{"Статус": label, "Количество": counts[key], "Доля": counts[key]/total}
+            for key, label, color in categories]
+    chart = alt.Chart(alt.Data(values=data)).mark_arc(innerRadius=65).encode(
+        theta=alt.Theta("Количество:Q"),
+        color=alt.Color("Статус:N", scale=alt.Scale(domain=[x[1] for x in categories], range=[x[2] for x in categories]), legend=None),
+        tooltip=[alt.Tooltip("Статус:N"), alt.Tooltip("Количество:Q"), alt.Tooltip("Доля:Q", format=".1%")]
+    ).properties(height=220)
+    left, right = st.columns(2)
+    with left:
+        st.altair_chart(chart, use_container_width=True)
+    with right:
+        for key, label, color in categories:
+            st.markdown(f"**{label}:** {counts[key]/total:.1%}")
+    st.caption("Доли рассчитаны по распознанным строкам таблицы ИИ, а не по всем требованиям к зданию. Это не оценка безопасности или официального соответствия проекта.")
+
+
 def reviewed_answer(client, prompt, context, project):
     """Second-pass review; not a substitute for independent expert verification."""
     first = client.models.generate_content(model=MODEL, contents=prompt).text
@@ -301,18 +359,8 @@ def reviewed_answer(client, prompt, context, project):
     if conflicts:
         final += "\n\n**Предупреждение автоматической проверки:** обнаружены потенциально противоречивые направления числовых ограничений в таблице и рекомендациях. Сверьте их с нормативным источником перед использованием результата."
     # Derive the summary from explicit table statuses, not free-form AI prose.
-    statuses = []
-    for line in final.splitlines():
-        if line.strip().startswith('|'):
-            cells = line.strip().strip('|').split('|')
-            if len(cells) == 4:
-                status = re.sub(r"[🟢🔴🟡🔵*]", "", cells[-1]).strip().casefold()
-                for label in ("не соответствует", "недостаточно данных", "соответствует", "рекомендация"):
-                    if status == label or status.startswith(label + " ("):
-                        statuses.append(label)
-                        break
-    if statuses:
-        counts = {label: statuses.count(label) for label in set(statuses)}
+    counts = count_statuses(final)
+    if sum(counts.values()):
         summary = (f"По таблице предварительной проверки: несоответствия — {counts.get('не соответствует', 0)}; "
                    f"соответствия — {counts.get('соответствует', 0)}; "
                    f"недостаточно данных — {counts.get('недостаточно данных', 0)}; "
@@ -672,6 +720,7 @@ elif menu == "📐 Анализ чертежей":
         if result.get("signature") == signature and result.get("reviewed") == reviewed:
             st.divider()
             st.header("2. Результат проверки чертежа")
+            show_statistics(result["result"])
             st.markdown(result["result"])
             with st.expander("Использованные фрагменты норм"):
                 st.text(result["sources"])
@@ -833,6 +882,7 @@ elif menu == "🕒 История проверок":
             with st.expander(f'{item["kind"]} · {item["date"]}'):
                 if item["details"]:
                     st.text(item["details"])
+                show_statistics(item["result"])
                 st.markdown(item["result"])
                 if st.checkbox("Показать нормативные фрагменты", key="src_" + uid):
                     st.text(item["sources"])
@@ -1011,6 +1061,7 @@ if "result" in st.session_state:
     st.divider()
     st.success("Ответ ИИ получен")
     st.header("Результат проверки")
+    show_statistics(st.session_state["result"])
     st.markdown(st.session_state["result"])
 
     with st.expander("Использованные фрагменты норм"):
