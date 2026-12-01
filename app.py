@@ -34,28 +34,25 @@ def make_pdf(result, kind, details="", sources="", date=""):
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle
-    # Use installed Cyrillic fonts, including Debian's alternate font paths.
-    from reportlab.pdfbase import pdfmetrics
+    # Matplotlib includes DejaVu Sans as a fallback.
     candidates = [Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),
-                  Path('/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf'),
-                  Path('/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf'),
-                  Path('/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf'),
-                  Path('C:/Windows/Fonts/arial.ttf')]
-    for root in (Path('/usr/share/fonts'), Path('/usr/local/share/fonts'), Path(__file__).parent / 'fonts'):
-        if root.is_dir():
-            candidates.extend(root.rglob('*.ttf'))
-    for font in dict.fromkeys(candidates):
-        if not font.is_file():
-            continue
-        try:
-            face = TTFont('SixSeven', str(font))
-            if all(ord(c) in face.face.charWidths for c in 'АяЁёӘәҒғҚқҢңӨөҰұҮүІіҺһ'):
-                pdfmetrics.registerFont(face)
-                break
-        except Exception:
-            continue
+                  Path(__file__).parent / 'fonts' / 'DejaVuSans.ttf']
+    required = 'АяЁёӘәҒғҚқҢңӨөҰұҮүІіҺһ'
+    for font in candidates:
+        if font.is_file():
+            try:
+                face = TTFont('SixSeven', str(font))
+                if all(ord(c) in face.face.charWidths for c in required):
+                    pdfmetrics.registerFont(face)
+                    break
+            except Exception:
+                pass
     else:
-        raise RuntimeError('Не найден подходящий шрифт. Проверьте packages.txt: fonts-dejavu-core')
+        from io import BytesIO as FontBytesIO
+        face = TTFont('SixSeven', FontBytesIO((Path(__import__('matplotlib').get_data_path()) / 'fonts' / 'ttf' / 'DejaVuSans.ttf').read_bytes()))
+        if not all(ord(c) in face.face.charWidths for c in required):
+            raise RuntimeError('Встроенный шрифт не поддерживает нужные символы')
+        pdfmetrics.registerFont(face)
     purple = colors.HexColor('#6246A0')
     body = ParagraphStyle('body', fontName='SixSeven', fontSize=9, leading=14, spaceAfter=6, splitLongWords=1)
     heading = ParagraphStyle('heading', parent=body, fontSize=13, leading=18, textColor=purple, spaceBefore=12, spaceAfter=8)
@@ -122,7 +119,9 @@ def pdf_download(result, kind, key, details="", sources="", date=""):
         try:
             st.session_state['pdf_'+key] = (result, details, sources, make_pdf(result,kind,details,sources,date))
         except Exception as e:
-            st.error(f"Ошибка PDF: {e}")
+            st.error('Не удалось сформировать PDF. TXT-отчёт остаётся доступным.')
+            import logging
+            logging.exception('PDF generation failed')
     cached = st.session_state.get('pdf_'+key)
     if cached and cached[:3] == (result, details, sources):
         st.download_button('Скачать PDF-отчёт', cached[3], file_name='SixSeven_'+key+'.pdf', mime='application/pdf', key='pdf_dl_'+key)
