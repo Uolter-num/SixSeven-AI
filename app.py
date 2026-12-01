@@ -60,7 +60,7 @@ def make_pdf(result, kind, details="", sources="", date=""):
     white = ParagraphStyle('white', parent=cell, textColor=colors.white)
     def para(value, style=body):
         value = re.sub(r'\*\*|__|`', '', str(value))
-        value = value.replace('🟢', '').replace('🔴', '').replace('🟡', '')
+        value = value.replace('🟢', '').replace('🔴', '').replace('🟡', '').replace('🔵', '')
         return Paragraph(escape(value).replace('\n', '<br/>'), style)
     story = [para('Отчёт: ' + kind, heading), para(date or datetime.now(timezone.utc).strftime('%d.%m.%Y %H:%M UTC')),
              para('Предварительная учебная проверка. Не является официальной экспертизой.')]
@@ -300,6 +300,28 @@ def reviewed_answer(client, prompt, context, project):
     conflicts = [(d, n, u) for d, n, u in table_bounds if ('более' if d == 'менее' else 'менее', n, u) in recommendation_bounds]
     if conflicts:
         final += "\n\n**Предупреждение автоматической проверки:** обнаружены потенциально противоречивые направления числовых ограничений в таблице и рекомендациях. Сверьте их с нормативным источником перед использованием результата."
+    # Derive the summary from explicit table statuses, not free-form AI prose.
+    statuses = []
+    for line in final.splitlines():
+        if line.strip().startswith('|'):
+            cells = line.strip().strip('|').split('|')
+            if len(cells) == 4:
+                status = re.sub(r"[🟢🔴🟡🔵*]", "", cells[-1]).strip().casefold()
+                for label in ("не соответствует", "недостаточно данных", "соответствует", "рекомендация"):
+                    if status == label or status.startswith(label + " ("):
+                        statuses.append(label)
+                        break
+    if statuses:
+        counts = {label: statuses.count(label) for label in set(statuses)}
+        summary = (f"По таблице предварительной проверки: несоответствия — {counts.get('не соответствует', 0)}; "
+                   f"соответствия — {counts.get('соответствует', 0)}; "
+                   f"недостаточно данных — {counts.get('недостаточно данных', 0)}; "
+                   f"рекомендации — {counts.get('рекомендация', 0)}. "
+                   "Вывод относится только к оценённым параметрам. Нормативные ссылки и применимость требований требуют проверки специалистом. Не является официальной экспертизой.")
+        pattern = r"(?im)^(#{1,6}\s*(?:7\.\s*)?Общий вывод[^\n]*)\n[\s\S]*?(?=^#{1,6}\s|^\*\*Предупреждение автоматической проверки|\Z)"
+        final, replaced = re.subn(pattern, lambda m: m.group(1) + "\n\n" + summary + "\n\n", final, count=1)
+        if not replaced:
+            final += "\n\n### Сводка статусов таблицы\n\n" + summary
     return final
 
 
