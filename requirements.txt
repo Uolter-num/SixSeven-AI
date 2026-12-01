@@ -2,3 +2,4 @@ streamlit
 pymupdf
 google-genai
 scikit-learn
+reportlab
