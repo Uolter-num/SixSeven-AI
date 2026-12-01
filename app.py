@@ -54,8 +54,8 @@ def make_pdf(result, kind, details="", sources="", date=""):
             raise RuntimeError('Встроенный шрифт не поддерживает нужные символы')
         pdfmetrics.registerFont(face)
     purple = colors.HexColor('#6246A0')
-    body = ParagraphStyle('body', fontName='SixSeven', fontSize=9, leading=14, spaceAfter=6, splitLongWords=1)
-    heading = ParagraphStyle('heading', parent=body, fontSize=13, leading=18, textColor=purple, spaceBefore=12, spaceAfter=8)
+    body = ParagraphStyle('body', fontName='SixSeven', fontSize=9, leading=12, spaceAfter=4, splitLongWords=1)
+    heading = ParagraphStyle('heading', parent=body, fontSize=13, leading=18, textColor=purple, spaceBefore=9, spaceAfter=5)
     cell = ParagraphStyle('cell', parent=body, fontSize=8, leading=11, spaceAfter=0)
     white = ParagraphStyle('white', parent=cell, textColor=colors.white)
     def para(value, style=body):
@@ -66,7 +66,10 @@ def make_pdf(result, kind, details="", sources="", date=""):
              para('Предварительная учебная проверка. Не является официальной экспертизой.')]
     if details:
         story.append(para('Исходные данные', heading))
-        story.extend(para(line) for line in details.splitlines() if line.strip())
+        preview = details.strip()[:1800]
+        story.extend(para(line) for line in preview.splitlines() if line.strip())
+        if len(details.strip()) > len(preview):
+            story.append(para('Исходные данные сокращены. Полный текст доступен в исходном проекте.'))
     def add_text(text):
         lines = text.splitlines()
         i = 0
@@ -99,9 +102,13 @@ def make_pdf(result, kind, details="", sources="", date=""):
             i += 1
     add_text(result)
     if sources:
-        story.append(para('Приложение: использованные фрагменты норм', heading))
-        for line in sources.splitlines():
-            if line.strip(): story.append(para(line))
+        story.append(para('Источники поиска', heading))
+        references = {}
+        for match in re.finditer(r'^Документ: ([^\n]+)\nСтраница PDF: (\d+)', sources, re.M):
+            references.setdefault(match.group(1).strip(), set()).add(int(match.group(2)))
+        for document, numbers in references.items():
+            story.append(para(document + ' — страницы PDF: ' + ', '.join(map(str, sorted(numbers)))))
+        story.append(para('Перечислены страницы, найденные поиском, а не подтверждённые ссылки. Полные фрагменты доступны в интерфейсе сайта.'))
     buffer = BytesIO()
     def decorate(canvas, doc):
         w,h=A4
@@ -237,7 +244,11 @@ CHECK_RULES = """Проверяй каждый предоставленный п
 Отделяй рекомендации от обязательных требований. Не подтверждай соответствие,
 если область применения требования или тип здания не установлены.
 Если нужный фрагмент не найден, явно укажи это для данного параметра.
-Проверь арифметику, единицы и согласованность таблицы с выводами."""
+Проверь арифметику, единицы и согласованность таблицы с выводами.
+Явно отмечай рекомендательные положения; их невыполнение само по себе не является нарушением обязательной нормы.
+Не используй статус «Соответствует», если не подтверждены все условия применимости, включая класс здания, когда он указан в норме.
+Если нарушения не подтверждены, но есть непроверенные параметры, пиши «Подтверждённых нарушений не установлено; проверка неполная», а не «Несоответствия не выявлены» без оговорок.
+Излагай выводы кратко, без повторения таблицы и длинных цитат. Сохраняй все проверяемые параметры и ссылки."""
 
 
 MODEL = "gemini-3.5-flash-lite"
