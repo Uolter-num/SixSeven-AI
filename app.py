@@ -14,6 +14,11 @@ st.set_page_config(
 )
 
 
+TRANSLATIONS = {'РАБОЧЕЕ ПРОСТРАНСТВО': 'ЖҰМЫС КЕҢІСТІГІ', 'Навигация': 'Навигация', '🏠 Главная': '🏠 Басты бет', '📋 Проверка проекта': '📋 Жобаны тексеру', '📐 Анализ чертежей': '📐 Сызбаларды талдау', '💬 ИИ-консультант': '💬 ЖИ-кеңесші', '🧮 Калькуляторы': '🧮 Калькуляторлар', '📚 Библиотека норм': '📚 Нормативтер кітапханасы', '🕒 История проверок': '🕒 Тексерулер тарихы', '🔄 Сравнение проектов': '🔄 Жобаларды салыстыру', '📚 База знаний': '📚 Білім базасы', 'Нормативная база подключена': 'Нормативтік база қосылған', 'Документов': 'Құжаттар', 'Количество страниц': 'Беттер саны', 'Учебная нормативная база': 'Оқу нормативтік базасы', 'Добро пожаловать в SixSeven AI': 'SixSeven AI жүйесіне қош келдіңіз', 'Ваш интеллектуальный помощник в архитектуре и проектировании.': 'Сәулет және жобалау саласындағы зияткерлік көмекшіңіз.', 'Нормативных страниц': 'Нормативтік беттер', 'Нормативных документов': 'Нормативтік құжаттар', 'Искусственный интеллект': 'Жасанды интеллект', 'Возможности платформы': 'Платформа мүмкіндіктері', 'Поиск возможных нарушений строительных норм.': 'Құрылыс нормаларының ықтимал бұзылуын іздеу.', 'Анализ архитектурной документации.': 'Сәулеттік құжаттаманы талдау.', 'Ответы на вопросы по строительным нормам.': 'Құрылыс нормалары бойынша сұрақтарға жауаптар.', 'Архитектурные расчёты и размеры.': 'Сәулеттік есептеулер мен өлшемдер.', 'Поиск информации в нормативных документах.': 'Нормативтік құжаттардан ақпарат іздеу.', 'Просмотр предыдущих результатов анализа.': 'Алдыңғы талдау нәтижелерін қарау.', 'Выберите нужный раздел в боковом меню.': 'Бүйірлік мәзірден қажетті бөлімді таңдаңыз.', '📚 Библиотека строительных норм': '📚 Құрылыс нормалары кітапханасы', '📐 Анализ архитектурных чертежей': '📐 Сәулеттік сызбаларды талдау', '🧮 Архитектурные калькуляторы': '🧮 Сәулеттік калькуляторлар', 'Введите описание проекта': 'Жоба сипаттамасын енгізіңіз', 'Или загрузите проект в формате PDF': 'Немесе жобаны PDF форматында жүктеңіз', 'Проверить проект': 'Жобаны тексеру', 'Результат проверки': 'Тексеру нәтижесі', 'Ответ ИИ получен': 'ЖИ жауабы алынды', 'Скачать отчёт': 'Есепті жүктеу', 'Подготовить PDF-отчёт': 'PDF есебін дайындау', 'Скачать PDF-отчёт': 'PDF есебін жүктеу', 'Использованные фрагменты норм': 'Пайдаланылған норматив үзінділері', 'Разрешаю отправку учебного текста в Gemini': 'Оқу мәтінін Gemini жүйесіне жіберуге келісемін', 'Загрузите чертёж': 'Сызбаны жүктеңіз', 'Распознать чертёж': 'Сызбаны тану', 'Проверить по строительным нормам': 'Құрылыс нормалары бойынша тексеру', 'Очистить диалог': 'Диалогты тазалау', 'Задайте вопрос по строительным нормам...': 'Құрылыс нормалары бойынша сұрақ қойыңыз...', 'Выберите калькулятор': 'Калькуляторды таңдаңыз', 'Тип проверок': 'Тексеру түрі', 'Тип проверки': 'Тексеру түрі', 'Проект': 'Жоба', 'Чертёж': 'Сызба', 'Все': 'Барлығы', 'До исправления': 'Түзетуге дейін', 'После исправления': 'Түзетуден кейін', 'Исходные данные и результат': 'Бастапқы деректер және нәтиже', 'Устранено по ответам ИИ': 'ЖИ жауаптары бойынша түзетілді', 'Новые несоответствия по ИИ': 'ЖИ бойынша жаңа сәйкессіздіктер', 'Очистить историю': 'Тарихты тазалау', 'Удалить запись': 'Жазбаны жою', 'Статистика результатов проверки': 'Тексеру нәтижелерінің статистикасы', 'Строк с распознанным статусом': 'Мәртебесі анықталған жолдар', 'Название или номер документа': 'Құжат атауы немесе нөмірі', 'Скачать PDF': 'PDF жүктеу', 'Документ для просмотра': 'Қарауға арналған құжат', 'Страница PDF': 'PDF беті', 'Ключевое слово или фраза': 'Кілт сөз немесе сөз тіркесі', 'Искать в документе': 'Құжаттан іздеу', 'Дополнительные сведения о проекте': 'Жоба туралы қосымша мәліметтер', 'Разрешаю отправку учебного диалога в Gemini': 'Оқу диалогын Gemini жүйесіне жіберуге келісемін'}
+
+def tr(text):
+    return TRANSLATIONS.get(text, text) if st.session_state.get("ui_language", "ru") == "kk" else text
+
 # Browser-local history; no shared server database.
 import streamlit.components.v1 as components
 
@@ -163,7 +168,7 @@ def make_pdf(result, kind, details="", sources="", date=""):
 
 
 def pdf_download(result, kind, key, details="", sources="", date=""):
-    if st.button('Подготовить PDF-отчёт', key='prepare_'+key):
+    if st.button(tr('Подготовить PDF-отчёт'), key='prepare_'+key):
         try:
             st.session_state['pdf_'+key] = (result, details, sources, make_pdf(result,kind,details,sources,date))
         except Exception as e:
@@ -172,7 +177,7 @@ def pdf_download(result, kind, key, details="", sources="", date=""):
             logging.exception('PDF generation failed')
     cached = st.session_state.get('pdf_'+key)
     if cached and cached[:3] == (result, details, sources):
-        st.download_button('Скачать PDF-отчёт', cached[3], file_name='SixSeven_'+key+'.pdf', mime='application/pdf', key='pdf_dl_'+key)
+        st.download_button(tr('Скачать PDF-отчёт'), cached[3], file_name='SixSeven_'+key+'.pdf', mime='application/pdf', key='pdf_dl_'+key)
 
 
 BASE_DIR = Path(__file__).parent
@@ -353,9 +358,9 @@ def comparison_rows(result):
 
 
 def show_comparison(history):
-    st.header('🔄 Сравнение проектов')
+    st.header(tr('🔄 Сравнение проектов'))
     st.caption('Сравнивайте две проверки одного объекта. Счётчики показывают изменения статусов ИИ, а не подтверждённое устранение нарушений. Нового запроса в Gemini нет.')
-    kind = st.radio('Тип проверок', ['Проект', 'Чертёж'], horizontal=True, key='compare_kind')
+    kind = st.radio(tr('Тип проверок'), ['Проект', 'Чертёж'], format_func=tr, horizontal=True, key='compare_kind')
     items = [item for item in history if item['kind'] == kind]
     if len(items) < 2:
         st.info('Выполните минимум две проверки одного типа: до и после исправления.')
@@ -366,15 +371,15 @@ def show_comparison(history):
         item = by_id[uid]
         return f"{item['date']} · {uid[:8]} · {item['details'][:80]}"
     left, right = st.columns(2)
-    before = left.selectbox('До исправления', ids, index=1, format_func=label, key='compare_before')
-    after = right.selectbox('После исправления', ids, index=0, format_func=label, key='compare_after')
+    before = left.selectbox(tr('До исправления'), ids, index=1, format_func=label, key='compare_before')
+    after = right.selectbox(tr('После исправления'), ids, index=0, format_func=label, key='compare_after')
     if before == after:
         st.warning('Выберите две разные проверки.')
         return
     a, b = by_id[before], by_id[after]
     for col, item in zip((left, right), (a, b)):
         with col:
-            with st.expander('Исходные данные и результат'):
+            with st.expander(tr('Исходные данные и результат')):
                 st.text(item['details'])
                 st.markdown(item['result'])
     old, new = comparison_rows(a['result']), comparison_rows(b['result'])
@@ -403,8 +408,8 @@ def show_comparison(history):
                 change += ' (текст требования различается — сверить)'
         output.append({'Параметр': (x or y)[0][0], 'До': u[1] if u else '—', 'После': v[1] if v else '—', 'Требование до': u[2] if u else '—', 'Требование после': v[2] if v else '—', 'Статус до': u[3] if u else '—', 'Статус после': v[3] if v else '—', 'Изменение': change})
     c1, c2 = st.columns(2)
-    c1.metric('Устранено по ответам ИИ', fixed)
-    c2.metric('Новые несоответствия по ИИ', worsened)
+    c1.metric(tr('Устранено по ответам ИИ'), fixed)
+    c2.metric(tr('Новые несоответствия по ИИ'), worsened)
     st.dataframe(output, use_container_width=True, hide_index=True)
     st.caption('Счётчики отражают изменения статусов ИИ для однозначно совпавших названий параметров, даже если текст требований различается. Такие требования необходимо сверить отдельно. Результаты ИИ требуют проверки специалистом; это не экспертиза.')
 
@@ -415,8 +420,8 @@ def show_statistics(result):
     if not total:
         st.caption("Статистика недоступна: не найдена таблица с распознаваемыми статусами.")
         return
-    st.subheader("Статистика результатов проверки")
-    st.metric("Строк с распознанным статусом", total)
+    st.subheader(tr("Статистика результатов проверки"))
+    st.metric(tr("Строк с распознанным статусом"), total)
     categories = [("соответствует", "Соответствуют", "#22C55E"),
                   ("не соответствует", "Несоответствия", "#EF4444"),
                   ("недостаточно данных", "Недостаточно данных", "#EAB308"),
@@ -608,10 +613,11 @@ with st.sidebar:
     """, unsafe_allow_html=True)
 
     st.divider()
-    st.caption("РАБОЧЕЕ ПРОСТРАНСТВО")
+    st.radio("Язык / Тіл", ["ru", "kk"], format_func=lambda x: "Русский" if x == "ru" else "Қазақша", horizontal=True, key="ui_language")
+    st.caption(tr("РАБОЧЕЕ ПРОСТРАНСТВО"))
 
     menu = st.radio(
-        "Навигация",
+        tr("Навигация"),
         [
             "🏠 Главная",
             "📋 Проверка проекта",
@@ -621,19 +627,19 @@ with st.sidebar:
             "📚 Библиотека норм",
             "🕒 История проверок",
             "🔄 Сравнение проектов"
-        ],
+        ], format_func=tr,
         index=1,
-        label_visibility="collapsed"
+        label_visibility="collapsed", key="main_navigation"
     )
 
     st.divider()
 
    
-    with st.expander("📚 База знаний"):
-        st.success("Нормативная база подключена")
+    with st.expander(tr("📚 База знаний")):
+        st.success(tr("Нормативная база подключена"))
 
-        st.metric("Документов", len(documents))
-        st.metric("Количество страниц", total_pages)
+        st.metric(tr("Документов"), len(documents))
+        st.metric(tr("Количество страниц"), total_pages)
 
         st.divider()
 
@@ -643,7 +649,7 @@ with st.sidebar:
 
         st.divider()
         st.write("ИИ: Google Gemini")
-        st.caption("Учебная нормативная база")
+        st.caption(tr("Учебная нормативная база"))
 
     st.divider()
     st.caption("SixSeven AI · Version 2.0")
@@ -652,68 +658,68 @@ with st.sidebar:
 
 
 if menu == "🏠 Главная":
-    st.header("Добро пожаловать в SixSeven AI")
+    st.header(tr("Добро пожаловать в SixSeven AI"))
 
     st.write(
-        "Ваш интеллектуальный помощник "
-        "в архитектуре и проектировании."
+        tr("Ваш интеллектуальный помощник "
+        "в архитектуре и проектировании.")
     )
 
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        st.metric("Нормативных страниц", total_pages)
+        st.metric(tr("Нормативных страниц"), total_pages)
 
     with col2:
-        st.metric("Нормативных документов", len(documents))
+        st.metric(tr("Нормативных документов"), len(documents))
 
     with col3:
-        st.metric("Искусственный интеллект", "Gemini")
+        st.metric(tr("Искусственный интеллект"), "Gemini")
 
     st.divider()
-    st.header("Возможности платформы")
+    st.header(tr("Возможности платформы"))
 
     col1, col2 = st.columns(2)
 
     with col1:
         with st.container(border=True):
-            st.subheader("📋 Проверка проекта")
-            st.write("Поиск возможных нарушений строительных норм.")
+            st.subheader(tr("📋 Проверка проекта"))
+            st.write(tr("Поиск возможных нарушений строительных норм."))
 
         with st.container(border=True):
-            st.subheader("📐 Анализ чертежей")
-            st.write("Анализ архитектурной документации.")
+            st.subheader(tr("📐 Анализ чертежей"))
+            st.write(tr("Анализ архитектурной документации."))
 
         with st.container(border=True):
-            st.subheader("💬 ИИ-консультант")
-            st.write("Ответы на вопросы по строительным нормам.")
+            st.subheader(tr("💬 ИИ-консультант"))
+            st.write(tr("Ответы на вопросы по строительным нормам."))
 
     with col2:
         with st.container(border=True):
-            st.subheader("🧮 Калькуляторы")
-            st.write("Архитектурные расчёты и размеры.")
+            st.subheader(tr("🧮 Калькуляторы"))
+            st.write(tr("Архитектурные расчёты и размеры."))
 
         with st.container(border=True):
-            st.subheader("📚 Библиотека норм")
-            st.write("Поиск информации в нормативных документах.")
+            st.subheader(tr("📚 Библиотека норм"))
+            st.write(tr("Поиск информации в нормативных документах."))
 
         with st.container(border=True):
-            st.subheader("🕒 История проверок")
-            st.write("Просмотр предыдущих результатов анализа.")
+            st.subheader(tr("🕒 История проверок"))
+            st.write(tr("Просмотр предыдущих результатов анализа."))
 
-    st.info("Выберите нужный раздел в боковом меню.")
+    st.info(tr("Выберите нужный раздел в боковом меню."))
     st.stop()
 
 elif menu == "📚 Библиотека норм":
-    st.header("📚 Библиотека строительных норм")
+    st.header(tr("📚 Библиотека строительных норм"))
     st.caption("Учебная база. Актуальность редакций необходимо проверять отдельно.")
     a, b = st.columns(2)
-    a.metric("Документов", len(documents))
+    a.metric(tr("Документов"), len(documents))
     b.metric("Страниц PDF", total_pages)
     catalog, search = st.tabs(["Каталог документов", "Поиск по содержимому"])
 
     with catalog:
-        query = st.text_input("Название или номер документа", key="library_query")
+        query = st.text_input(tr("Название или номер документа"), key="library_query")
         matches = [d for d in documents if query.strip().casefold() in d["name"].casefold()]
         if not matches:
             st.info("Документы не найдены.")
@@ -722,14 +728,14 @@ elif menu == "📚 Библиотека норм":
             with st.container(border=True):
                 st.subheader("📄 " + d["name"])
                 st.caption(f"Страниц: {d['pages']}")
-                st.download_button("Скачать PDF", data=path.read_bytes(),
+                st.download_button(tr("Скачать PDF"), data=path.read_bytes(),
                                    file_name=path.name, mime="application/pdf",
                                    key="download_" + str(path))
         if matches:
-            selected = st.selectbox("Документ для просмотра", range(len(matches)),
+            selected = st.selectbox(tr("Документ для просмотра"), range(len(matches)),
                                     format_func=lambda i: matches[i]["name"])
             d = matches[selected]
-            number = st.number_input("Страница PDF", min_value=1,
+            number = st.number_input(tr("Страница PDF"), min_value=1,
                                      max_value=d["pages"], value=1, step=1,
                                      key="preview_" + d["path"])
             with pymupdf.open(d["path"]) as pdf:
@@ -740,9 +746,9 @@ elif menu == "📚 Библиотека норм":
                     st.text(page.get_text() or "Текстовый слой отсутствует.")
 
     with search:
-        term = st.text_input("Ключевое слово или фраза", placeholder="Например: пандус", key="norm_term")
+        term = st.text_input(tr("Ключевое слово или фраза"), placeholder="Например: пандус", key="norm_term")
         options = ["Все документы"] + [d["name"] for d in documents]
-        scope = st.selectbox("Искать в документе", options)
+        scope = st.selectbox(tr("Искать в документе"), options)
         if term.strip():
             needle = " ".join(term.casefold().split())
             hits = [p for p in pages if (scope == "Все документы" or p["document"] == scope)
@@ -759,10 +765,10 @@ elif menu == "📚 Библиотека норм":
     st.stop()
 
 elif menu == "📐 Анализ чертежей":
-    st.header("📐 Анализ архитектурных чертежей")
+    st.header(tr("📐 Анализ архитектурных чертежей"))
     st.caption("Предварительное распознавание чертежа и проверка по подключённым нормам РК.")
-    drawing = st.file_uploader("Загрузите чертёж", type=["png", "jpg", "jpeg", "pdf"], key="drawing_file")
-    details = st.text_area("Дополнительные сведения о проекте", placeholder="Тип здания, назначение, этаж, единицы измерения...", key="drawing_details")
+    drawing = st.file_uploader(tr("Загрузите чертёж"), type=["png", "jpg", "jpeg", "pdf"], key="drawing_file")
+    details = st.text_area(tr("Дополнительные сведения о проекте"), placeholder="Тип здания, назначение, этаж, единицы измерения...", key="drawing_details")
     page_number = 1
     image_bytes = None
     mime = "image/png"
@@ -790,7 +796,7 @@ elif menu == "📐 Анализ чертежей":
     allowed = st.checkbox("Разрешаю отправку чертежа и описания в Gemini", key="drawing_consent")
     import hashlib
     signature = hashlib.sha256((image_bytes or b"") + details.encode("utf-8")).hexdigest()
-    if st.button("Распознать чертёж", type="primary", key="drawing_recognize"):
+    if st.button(tr("Распознать чертёж"), type="primary", key="drawing_recognize"):
         st.session_state.pop("drawing_analysis", None)
         st.session_state.pop("drawing_recognition", None)
         if not allowed or not image_bytes:
@@ -818,7 +824,7 @@ elif menu == "📐 Анализ чертежей":
         st.caption("Сверьте данные с оригиналом и исправьте ошибки распознавания перед проверкой.")
         reviewed = st.text_area("Распознанные размеры и сведения", key="drawing_review", height=280)
         confirmed = st.checkbox("Я сверил данные с чертежом", key="drawing_confirmed_" + signature)
-        if st.button("Проверить по строительным нормам", key="drawing_check"):
+        if st.button(tr("Проверить по строительным нормам"), key="drawing_check"):
             st.session_state.pop("drawing_analysis", None)
             if not allowed or not confirmed or not reviewed.strip():
                 st.warning("Подтвердите отправку и сверку данных.")
@@ -849,7 +855,7 @@ elif menu == "📐 Анализ чертежей":
             st.header("2. Результат проверки чертежа")
             show_statistics(result["result"])
             st.markdown(result["result"])
-            with st.expander("Использованные фрагменты норм"):
+            with st.expander(tr("Использованные фрагменты норм")):
                 st.text(result["sources"])
             st.download_button("Скачать отчёт по чертежу", data=("Распознанные и сверенные данные:\n" + reviewed + "\n\n" + result["result"]).encode("utf-8-sig"), file_name="SixSeven_drawing_report.txt", mime="text/plain")
             pdf_download(result["result"], "Анализ чертежа", "drawing", reviewed, result["sources"])
@@ -858,14 +864,14 @@ elif menu == "📐 Анализ чертежей":
     st.stop()
 
 elif menu == "💬 ИИ-консультант":
-    st.header("💬 ИИ-консультант")
+    st.header(tr("💬 ИИ-консультант"))
     st.caption("Учебные консультации по подключённым строительным нормам РК.")
     st.info("Например: какие требования предъявляются к ширине входной двери? Укажите тип здания.")
     st.caption("Не вводите персональные или конфиденциальные данные. Вопрос и последние сообщения отправляются в Gemini.")
-    allowed_chat = st.checkbox("Разрешаю отправку учебного диалога в Gemini", key="chat_consent")
+    allowed_chat = st.checkbox(tr("Разрешаю отправку учебного диалога в Gemini"), key="chat_consent")
     if "consult_chat" not in st.session_state:
         st.session_state["consult_chat"] = []
-    if st.button("Очистить диалог", key="clear_consult"):
+    if st.button(tr("Очистить диалог"), key="clear_consult"):
         st.session_state["consult_chat"] = []
         st.rerun()
     history = st.session_state["consult_chat"]
@@ -873,9 +879,9 @@ elif menu == "💬 ИИ-консультант":
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
             if message.get("sources"):
-                with st.expander("Использованные фрагменты норм"):
+                with st.expander(tr("Использованные фрагменты норм")):
                     st.text(message["sources"])
-    question = st.chat_input("Задайте вопрос по строительным нормам...", disabled=not allowed_chat, max_chars=4000)
+    question = st.chat_input(tr("Задайте вопрос по строительным нормам..."), disabled=not allowed_chat, max_chars=4000)
     if question and allowed_chat:
         prior = "\n".join(m["role"] + ": " + m["content"][:2000] for m in history[-6:])
         history.append({"role": "user", "content": question})
@@ -906,7 +912,7 @@ elif menu == "💬 ИИ-консультант":
                 history.append({"role": "assistant", "content": answer, "sources": context})
                 st.markdown(answer)
                 if context:
-                    with st.expander("Использованные фрагменты норм"):
+                    with st.expander(tr("Использованные фрагменты норм")):
                         st.text(context)
             except Exception:
                 st.error("Не удалось получить ответ Gemini. Попробуйте снова.")
@@ -915,9 +921,9 @@ elif menu == "💬 ИИ-консультант":
 
 elif menu == "🧮 Калькуляторы":
     import math
-    st.header("🧮 Архитектурные калькуляторы")
+    st.header(tr("🧮 Архитектурные калькуляторы"))
     st.caption("Учебные геометрические расчёты без Gemini API. Не являются проверкой нормативов.")
-    kind = st.selectbox("Выберите калькулятор", ["Пандус", "Лестница", "Масштаб чертежа", "Площадь помещения", "Объём помещения", "Уклон кровли", "Площадь стен"])
+    kind = st.selectbox(tr("Выберите калькулятор"), ["Пандус", "Лестница", "Масштаб чертежа", "Площадь помещения", "Объём помещения", "Уклон кровли", "Площадь стен"])
 
     def positive(label, default, unit_step=0.1):
         return st.number_input(label, min_value=0.01, value=float(default), step=float(unit_step), format="%.2f")
@@ -994,16 +1000,16 @@ elif menu == "🔄 Сравнение проектов":
     st.stop()
 
 elif menu == "🕒 История проверок":
-    st.header("🕒 История проверок")
+    st.header(tr("🕒 История проверок"))
     st.caption("До 30 последних проверок в этом браузере. История сохраняется после обновления, если доступно локальное хранилище. Не используйте конфиденциальные данные на общих устройствах. Очистка данных браузера удаляет историю.")
     history = st.session_state.setdefault("check_history", [])
     st.metric("Сохранено проверок", len(history))
     if not history:
         st.info("История пока пуста. Выполните проверку проекта или чертежа.")
     else:
-        category = st.selectbox("Тип проверки", ["Все", "Проект", "Чертёж"])
+        category = st.selectbox(tr("Тип проверки"), ["Все", "Проект", "Чертёж"], format_func=tr)
         confirm = st.checkbox("Подтверждаю удаление всей истории")
-        if st.button("Очистить историю", disabled=not confirm):
+        if st.button(tr("Очистить историю"), disabled=not confirm):
             history.clear()
             persist_history()
             st.rerun()
@@ -1019,9 +1025,9 @@ elif menu == "🕒 История проверок":
                 if st.checkbox("Показать нормативные фрагменты", key="src_" + uid):
                     st.text(item["sources"])
                 report = "\n\n".join([item["date"], item["kind"], item["details"], item["result"], item["sources"]])
-                st.download_button("Скачать отчёт", report.encode("utf-8-sig"), file_name=f"SixSeven_{uid[:8]}.txt", mime="text/plain", key="dl_" + uid)
+                st.download_button(tr("Скачать отчёт"), report.encode("utf-8-sig"), file_name=f"SixSeven_{uid[:8]}.txt", mime="text/plain", key="dl_" + uid)
                 pdf_download(item["result"], item["kind"], uid, item["details"], item["sources"], item["date"])
-                if st.button("Удалить запись", key="del_" + uid):
+                if st.button(tr("Удалить запись"), key="del_" + uid):
                     history.remove(item)
                     persist_history()
                     st.rerun()
@@ -1034,13 +1040,13 @@ elif menu != "📋 Проверка проекта":
 
 
 description = st.text_area(
-    "Введите описание проекта",
+    tr("Введите описание проекта"),
     height=180,
     placeholder="Например: ширина входной двери 800 мм, высота порога 30 мм."
 )
 
 uploaded = st.file_uploader(
-    "Или загрузите проект в формате PDF",
+    tr("Или загрузите проект в формате PDF"),
     type=["pdf"]
 )
 
@@ -1050,10 +1056,10 @@ st.caption(
 )
 
 consent = st.checkbox(
-    "Разрешаю отправку учебного текста в Gemini"
+    tr("Разрешаю отправку учебного текста в Gemini")
 )
 
-if st.button("Проверить проект", type="primary"):
+if st.button(tr("Проверить проект"), type="primary"):
     st.session_state.pop("result", None)
     project = description.strip()
 
@@ -1193,16 +1199,16 @@ if st.button("Проверить проект", type="primary"):
 
 if "result" in st.session_state:
     st.divider()
-    st.success("Ответ ИИ получен")
-    st.header("Результат проверки")
+    st.success(tr("Ответ ИИ получен"))
+    st.header(tr("Результат проверки"))
     show_statistics(st.session_state["result"])
     st.markdown(st.session_state["result"])
 
-    with st.expander("Использованные фрагменты норм"):
+    with st.expander(tr("Использованные фрагменты норм")):
         st.text(st.session_state["sources"])
 
     st.download_button(
-        "Скачать отчёт",
+        tr("Скачать отчёт"),
         data=st.session_state["result"].encode("utf-8-sig"),
         file_name="SixSeven_report.txt",
         mime="text/plain"
