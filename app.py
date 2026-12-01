@@ -14,6 +14,44 @@ st.set_page_config(
 )
 
 
+# Browser-local history; no shared server database.
+import streamlit.components.v1 as components
+
+_history_component = components.declare_component(
+    "sixseven_history", path=str(Path(__file__).parent / "history_component")
+)
+
+def sync_history():
+    pending = st.session_state.get("history_pending")
+    response = _history_component(pending=pending, key="sixseven_history_storage", default=None)
+    if response is None:
+        st.info("Загрузка локальной истории…")
+        st.stop()
+    if pending and response.get("ack") != pending["id"]:
+        st.info("Сохранение локальной истории…")
+        st.stop()
+    if response.get("error"):
+        st.session_state.pop("history_pending", None)
+        st.warning("Хранилище браузера недоступно. История сохраняется только в текущей сессии.")
+        st.session_state.setdefault("check_history", [])
+        return
+    items = response.get("items", [])
+    if not isinstance(items, list):
+        items = []
+    fields = ("id", "kind", "date", "result", "sources", "details")
+    st.session_state["check_history"] = [
+        item for item in items[:30] if isinstance(item, dict)
+        and all(isinstance(item.get(f), str) for f in fields)
+        and item["kind"] in ("Проект", "Чертёж")
+    ]
+    if pending:
+        st.session_state.pop("history_pending", None)
+
+def persist_history():
+    st.session_state["history_pending"] = {
+        "id": uuid4().hex, "items": st.session_state["check_history"][:30]
+    }
+
 def save_check(kind, result, sources, details=""):
     if not result or not result.strip():
         return
@@ -22,6 +60,9 @@ def save_check(kind, result, sources, details=""):
         "date": datetime.now(timezone.utc).strftime("%d.%m.%Y %H:%M UTC"),
         "result": result, "sources": sources, "details": details})
     del history[30:]
+    persist_history()
+
+sync_history()
 
 
 def make_pdf(result, kind, details="", sources="", date=""):
@@ -714,6 +755,7 @@ elif menu == "📐 Анализ чертежей":
                             answer = reviewed_answer(client, prompt, context, details[:4000] + "\n" + reviewed[:20000])
                             st.session_state["drawing_analysis"] = {"signature": signature, "reviewed": reviewed, "result": answer, "sources": context}
                             save_check("Чертёж", answer, context, reviewed)
+                            st.rerun()
                 except Exception:
                     st.error("Не удалось выполнить проверку. Проверьте доступ к Gemini.")
         result = st.session_state.get("drawing_analysis", {})
@@ -864,7 +906,7 @@ elif menu == "🧮 Калькуляторы":
 
 elif menu == "🕒 История проверок":
     st.header("🕒 История проверок")
-    st.caption("До 30 последних проверок в текущей сессии. После перезагрузки страницы история может исчезнуть. Данные не сохраняются в общей базе.")
+    st.caption("До 30 последних проверок в этом браузере. История сохраняется после обновления, если доступно локальное хранилище. Не используйте конфиденциальные данные на общих устройствах. Очистка данных браузера удаляет историю.")
     history = st.session_state.setdefault("check_history", [])
     st.metric("Сохранено проверок", len(history))
     if not history:
@@ -874,6 +916,7 @@ elif menu == "🕒 История проверок":
         confirm = st.checkbox("Подтверждаю удаление всей истории")
         if st.button("Очистить историю", disabled=not confirm):
             history.clear()
+            persist_history()
             st.rerun()
         for item in history:
             if category != "Все" and item["kind"] != category:
@@ -891,6 +934,7 @@ elif menu == "🕒 История проверок":
                 pdf_download(item["result"], item["kind"], uid, item["details"], item["sources"], item["date"])
                 if st.button("Удалить запись", key="del_" + uid):
                     history.remove(item)
+                    persist_history()
                     st.rerun()
     st.stop()
 
@@ -1049,6 +1093,7 @@ if st.button("Проверить проект", type="primary"):
                 st.session_state["sources"] = context
                 save_check("Проект", answer, context, project[:20000])
                 st.session_state["report_project"] = project[:20000]
+                st.rerun()
 
         except Exception as e:
             st.error(
