@@ -3,3 +3,4 @@ pymupdf
 google-genai
 scikit-learn
 reportlab
+matplotlib
