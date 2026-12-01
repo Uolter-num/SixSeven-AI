@@ -485,7 +485,7 @@ def show_comparison(history):
             if str(v).startswith(tr(label)):
                 return f'background-color: {color}; color: #ffffff'
         return ''
-    styled = df.style.applymap(highlight, subset=[tr('Статус до'), tr('Статус после'), tr('Изменение')])
+    styled = df.style.map(highlight, subset=[tr('Статус до'), tr('Статус после'), tr('Изменение')])
     st.dataframe(styled, use_container_width=True, hide_index=True, height=min(650, 38 + 36 * len(df)))
     st.caption(tr('Сопоставление по точным названиям и словарю синонимов. Неоднозначные группы не учитываются как исправления. Различающиеся требования необходимо сверить отдельно. Это не экспертиза.'))
 
