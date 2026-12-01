@@ -605,27 +605,14 @@ st.markdown("""
         animation: none;
     }
 }
+
+@media (max-width: 640px) {
+    .hero67 { padding: 22px 12px; }
+    .logo67 { font-size: 76px; }
+    .hero-title { font-size: 30px; }
+}
 </style>
-
-<div class="hero67">
-    <div class="logo67">
-        <span class="six">6</span><span class="seven">7</span>
-    </div>
-    <div class="hero-title">SixSeven AI</div>
-    <div class="hero-text">
-        Проектируй. Проверяй. Улучшай.
-    </div>
-    <div class="hero-text">
-        ИИ-ассистент по строительным нормам Казахстана
-    </div>
-    <div class="version67">
-        ARCHITECTURE INTELLIGENCE · 2.0
-    </div>
-</div>
-""".replace("Проектируй. Проверяй. Улучшай.", tr("Проектируй. Проверяй. Улучшай.")).replace("ИИ-ассистент по строительным нормам Казахстана", tr("ИИ-ассистент по строительным нормам Казахстана")), unsafe_allow_html=True)
-
-st.caption(tr("Команда SixSeven | Ажиоз 25-13"))
-
+""", unsafe_allow_html=True)
 
 
 with st.sidebar:
@@ -660,7 +647,7 @@ with st.sidebar:
             "🕒 История проверок",
             "🔄 Сравнение проектов"
         ], format_func=tr,
-        index=1,
+        index=0,
         label_visibility="collapsed", key="main_navigation"
     )
 
@@ -689,57 +676,65 @@ with st.sidebar:
 
 
 
-if menu == "🏠 Главная":
-    st.header(tr("Добро пожаловать в SixSeven AI"))
+TRANSLATIONS.update({
+    "Рабочих инструментов": "Жұмыс құралдары",
+    "Языка интерфейса": "Интерфейс тілі",
+    "Рабочее пространство": "Жұмыс кеңістігі",
+    "Перейти →": "Өту →",
+    "Сравнение результатов до и после исправлений.": "Түзетуге дейінгі және кейінгі нәтижелерді салыстыру.",
+})
 
-    st.write(
-        tr("Ваш интеллектуальный помощник "
-        "в архитектуре и проектировании.")
-    )
+
+def navigate_home(destination):
+    st.session_state["main_navigation"] = destination
+
+
+if menu == "🏠 Главная":
+    st.markdown("""<div class="hero67">
+    <div class="logo67">
+        <span class="six">6</span><span class="seven">7</span>
+    </div>
+    <div class="hero-title">SixSeven AI</div>
+    <div class="hero-text">
+        Проектируй. Проверяй. Улучшай.
+    </div>
+    <div class="hero-text">
+        ИИ-ассистент по строительным нормам Казахстана
+    </div>
+    <div class="version67">
+        ARCHITECTURE INTELLIGENCE · 2.0
+    </div>
+</div>
+""".replace("Проектируй. Проверяй. Улучшай.", tr("Проектируй. Проверяй. Улучшай.")).replace("ИИ-ассистент по строительным нормам Казахстана", tr("ИИ-ассистент по строительным нормам Казахстана")), unsafe_allow_html=True)
 
     col1, col2, col3 = st.columns(3)
-
-    with col1:
-        st.metric(tr("Нормативных страниц"), total_pages)
-
-    with col2:
-        st.metric(tr("Нормативных документов"), len(documents))
-
-    with col3:
-        st.metric(tr("Искусственный интеллект"), "Gemini")
-
+    col1.metric(tr("Нормативных документов"), len(documents))
+    col2.metric(tr("Рабочих инструментов"), 7)
+    col3.metric(tr("Языка интерфейса"), 2)
+    st.caption(f"{tr('Нормативных страниц')}: {total_pages} · Google Gemini")
+    st.subheader(tr("Рабочее пространство"))
+    tools = [
+        ("📋 Проверка проекта", "Поиск возможных нарушений строительных норм."),
+        ("📐 Анализ чертежей", "Анализ архитектурной документации."),
+        ("💬 ИИ-консультант", "Ответы на вопросы по строительным нормам."),
+        ("🧮 Калькуляторы", "Архитектурные расчёты и размеры."),
+        ("📚 Библиотека норм", "Поиск информации в нормативных документах."),
+        ("🕒 История проверок", "Просмотр предыдущих результатов анализа."),
+        ("🔄 Сравнение проектов", "Сравнение результатов до и после исправлений."),
+    ]
+    for i in range(0, len(tools), 2):
+        columns = st.columns(2)
+        for j, (destination, description) in enumerate(tools[i:i+2]):
+            with columns[j]:
+                with st.container(border=True):
+                    st.subheader(tr(destination))
+                    st.caption(tr(description))
+                    st.button(tr("Перейти →"), key=f"home_tool_{i+j}",
+                              use_container_width=True, on_click=navigate_home,
+                              args=(destination,))
     st.divider()
-    st.header(tr("Возможности платформы"))
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        with st.container(border=True):
-            st.subheader(tr("📋 Проверка проекта"))
-            st.write(tr("Поиск возможных нарушений строительных норм."))
-
-        with st.container(border=True):
-            st.subheader(tr("📐 Анализ чертежей"))
-            st.write(tr("Анализ архитектурной документации."))
-
-        with st.container(border=True):
-            st.subheader(tr("💬 ИИ-консультант"))
-            st.write(tr("Ответы на вопросы по строительным нормам."))
-
-    with col2:
-        with st.container(border=True):
-            st.subheader(tr("🧮 Калькуляторы"))
-            st.write(tr("Архитектурные расчёты и размеры."))
-
-        with st.container(border=True):
-            st.subheader(tr("📚 Библиотека норм"))
-            st.write(tr("Поиск информации в нормативных документах."))
-
-        with st.container(border=True):
-            st.subheader(tr("🕒 История проверок"))
-            st.write(tr("Просмотр предыдущих результатов анализа."))
-
-    st.info(tr("Выберите нужный раздел в боковом меню."))
+    st.caption(tr("SixSeven AI — учебный инструмент. Не заменяет профессиональную экспертизу."))
+    st.caption(tr("Команда SixSeven | Ажиоз 25-13"))
     st.stop()
 
 elif menu == "📚 Библиотека норм":
