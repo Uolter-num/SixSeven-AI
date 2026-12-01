@@ -325,6 +325,89 @@ def count_statuses(result):
     return counts
 
 
+def comparison_rows(result):
+    import re
+    rows = {}
+    active = False
+    for line in result.splitlines():
+        line = line.strip()
+        if not line.startswith('|'):
+            active = False
+            continue
+        cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip('|'))]
+        if len(cells) != 4:
+            continue
+        status = re.sub(r"[🟢🔴🟡🔵*`_\ufe0f]", "", cells[3]).strip().casefold()
+        if status == 'статус':
+            active = True
+            continue
+        if not active:
+            continue
+        for label in ('не соответствует', 'недостаточно данных', 'соответствует', 'рекомендация'):
+            if status == label or status.startswith(label + ' ('):
+                name = re.sub(r'[*`_]', '', cells[0]).strip()
+                key = ' '.join(name.casefold().replace('ё', 'е').split())
+                rows.setdefault(key, []).append((name, cells[1], cells[2], label))
+                break
+    return rows
+
+
+def show_comparison(history):
+    st.header('🔄 Сравнение проектов')
+    st.caption('Сравнивайте две проверки одного объекта с одинаковыми требованиями. Нового запроса в Gemini нет.')
+    kind = st.radio('Тип проверок', ['Проект', 'Чертёж'], horizontal=True, key='compare_kind')
+    items = [item for item in history if item['kind'] == kind]
+    if len(items) < 2:
+        st.info('Выполните минимум две проверки одного типа: до и после исправления.')
+        return
+    by_id = {item['id']: item for item in items}
+    ids = list(by_id)
+    def label(uid):
+        item = by_id[uid]
+        return f"{item['date']} · {uid[:8]} · {item['details'][:80]}"
+    left, right = st.columns(2)
+    before = left.selectbox('До исправления', ids, index=1, format_func=label, key='compare_before')
+    after = right.selectbox('После исправления', ids, index=0, format_func=label, key='compare_after')
+    if before == after:
+        st.warning('Выберите две разные проверки.')
+        return
+    a, b = by_id[before], by_id[after]
+    for col, item in zip((left, right), (a, b)):
+        with col:
+            with st.expander('Исходные данные и результат'):
+                st.text(item['details'])
+                st.markdown(item['result'])
+    old, new = comparison_rows(a['result']), comparison_rows(b['result'])
+    if not old or not new:
+        st.warning('В одной из проверок не найдена таблица статусов.')
+        return
+    output = []
+    fixed = worsened = 0
+    for key in dict.fromkeys([*old, *new]):
+        x, y = old.get(key, []), new.get(key, [])
+        comparable = len(x) == len(y) == 1
+        u = x[0] if len(x) == 1 else None
+        v = y[0] if len(y) == 1 else None
+        change = 'Нет однозначной пары'
+        if comparable:
+            if u[2].strip().casefold() != v[2].strip().casefold():
+                change = 'Требование изменилось — уточнить'
+            elif u[3] == 'не соответствует' and v[3] == 'соответствует':
+                change = 'Устранено по ответам ИИ'; fixed += 1
+            elif u[3] == 'соответствует' and v[3] == 'не соответствует':
+                change = 'Новое несоответствие по ИИ'; worsened += 1
+            elif u[3] == v[3]:
+                change = 'Статус без изменений'
+            else:
+                change = 'Статус изменился — уточнить'
+        output.append({'Параметр': (x or y)[0][0], 'До': u[1] if u else '—', 'После': v[1] if v else '—', 'Требование до': u[2] if u else '—', 'Требование после': v[2] if v else '—', 'Статус до': u[3] if u else '—', 'Статус после': v[3] if v else '—', 'Изменение': change})
+    c1, c2 = st.columns(2)
+    c1.metric('Устранено по ответам ИИ', fixed)
+    c2.metric('Новые несоответствия по ИИ', worsened)
+    st.dataframe(output, use_container_width=True, hide_index=True)
+    st.caption('Сопоставление по названиям параметров и тексту требований. Различия формулировок могут мешать сравнению. Результаты ИИ требуют проверки специалистом; это не экспертиза.')
+
+
 def show_statistics(result):
     counts = count_statuses(result)
     total = sum(counts.values())
@@ -535,7 +618,8 @@ with st.sidebar:
             "💬 ИИ-консультант",
             "🧮 Калькуляторы",
             "📚 Библиотека норм",
-            "🕒 История проверок"
+            "🕒 История проверок",
+            "🔄 Сравнение проектов"
         ],
         index=1,
         label_visibility="collapsed"
@@ -902,6 +986,10 @@ elif menu == "🧮 Калькуляторы":
         st.caption("Одна внутренняя поверхность четырёх стен прямоугольного помещения.")
     st.divider()
     st.caption("SixSeven AI — учебный инструмент. Не заменяет профессиональную экспертизу.")
+    st.stop()
+
+elif menu == "🔄 Сравнение проектов":
+    show_comparison(st.session_state.get("check_history", []))
     st.stop()
 
 elif menu == "🕒 История проверок":
