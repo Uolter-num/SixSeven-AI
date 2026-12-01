@@ -23,6 +23,8 @@ TRANSLATIONS.update({'Предварительное распознавание 
 
 TRANSLATIONS.update({"Автоматическая проверка: не все ссылки удалось сопоставить с найденными страницами PDF. Проверьте источники вручную.": "Автоматты тексеру: барлық сілтемелер табылған PDF беттерімен сәйкестендірілмеді. Дереккөздерді қолмен тексеріңіз.", "Указанные ссылки сопоставлены с найденными страницами PDF. Содержание требований и пункты необходимо сверить вручную.": "Көрсетілген сілтемелер табылған PDF беттерімен сәйкестендірілді. Талаптардың мазмұны мен тармақтарын қолмен тексеру қажет."})
 
+TRANSLATIONS.update({"Условная схема, не в масштабе. Размеры рассчитаны по введённым данным.": "Шартты сызба, масштаб сақталмаған. Өлшемдер енгізілген деректер бойынша есептелген.", "Число ступеней на схеме условно сокращено.": "Сызбадағы басқыштар саны шартты түрде қысқартылған.", "Условная геометрия прямого марша: верхний этаж заменяет последнюю проступь. Площадки и нормативные ограничения не учтены.": "Тік марштың шартты геометриясы: жоғарғы қабат соңғы басқышты алмастырады. Алаңшалар мен нормативтік шектеулер ескерілмеген."})
+
 def tr(text):
     return TRANSLATIONS.get(text, text) if st.session_state.get("ui_language", "ru") == "kk" else text
 
@@ -959,6 +961,27 @@ elif menu == "🧮 Калькуляторы":
     def positive(label, default, unit_step=0.1):
         return st.number_input(label, min_value=0.01, value=float(default), step=float(unit_step), format="%.2f")
 
+    def diagram(points, labels, closed=False):
+        from io import BytesIO
+        from matplotlib.figure import Figure
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        fig = Figure(figsize=(8, 3.5), facecolor="#181a2c", layout="constrained")
+        FigureCanvasAgg(fig)
+        ax = fig.add_subplot(111, facecolor="#181a2c")
+        xs, ys = zip(*points)
+        ax.plot(xs, ys, color="#b49aff", linewidth=2.5)
+        if closed:
+            ax.fill(xs, ys, color="#8b5cf6", alpha=.18)
+        for x, y, label in labels:
+            ax.annotate(label, (x,y), xytext=(0, 9), textcoords="offset points", ha="center", color="#eee8ff", fontsize=10, bbox=dict(facecolor="#181a2c", edgecolor="none", alpha=.85))
+        ax.set_xlim(-.12, 1.12)
+        ax.set_ylim(-.18, 1.24)
+        ax.axis("off")
+        buf = BytesIO()
+        fig.savefig(buf, format="png", dpi=140, facecolor=fig.get_facecolor())
+        st.image(buf.getvalue(), use_container_width=True)
+        st.caption(tr("Условная схема, не в масштабе. Размеры рассчитаны по введённым данным."))
+
     if kind == "Пандус":
         h = positive(tr("Перепад высот, м"), 0.5)
         mode = st.radio(tr("Исходные данные"), ["Горизонтальная длина", "Заданный уклон"], format_func=tr)
@@ -971,6 +994,7 @@ elif menu == "🧮 Калькуляторы":
         a.metric(tr("Уклон"), f"{100*h/run:.2f}%")
         b.metric(tr("Горизонтальная длина"), f"{run:.2f} м")
         c.metric(tr("Наклонная длина"), f"{math.hypot(h,run):.2f} м")
+        diagram([(0,0),(1,0),(1,.65),(0,0)], [(0.5,0,f"{run:.2f} m"),(1,.32,f"{h:.2f} m"),(.5,.43,f"{math.hypot(h,run):.2f} m · {100*h/run:.2f}%")], True)
         st.caption(tr("Без учёта площадок, ограждений и других требований доступности."))
     elif kind == "Лестница":
         h = positive(tr("Высота между этажами, мм"), 3000, 50)
@@ -982,7 +1006,17 @@ elif menu == "🧮 Калькуляторы":
         b.metric(tr("Высота подступенка"), f"{h/n:.1f} мм")
         c.metric(tr("Проекция одного марша"), f"{(n-1)*tread:.0f} мм")
         st.write(f"2h + b = {2*h/n+tread:.1f} мм")
-        st.caption("Условная геометрия прямого марша: верхний этаж заменяет последнюю проступь. Площадки и нормативные ограничения не учтены.")
+        shown = min(n, 24)
+        pts = [(0,0)]
+        for i in range(shown):
+            x = i/max(1,shown-1)
+            pts.append((x,(i+1)/shown*.8))
+            if i+1 < shown:
+                pts.append(((i+1)/max(1,shown-1),(i+1)/shown*.8))
+        diagram(pts, [(.5,-.05,f"L = {(n-1)*tread:.0f} mm"),(.8,.88,f"H = {h:.0f} mm"),(.25,.95,f"n = {n} · h = {h/n:.1f} mm · b = {tread:.0f} mm")])
+        if n > shown:
+            st.caption(tr("Число ступеней на схеме условно сокращено."))
+        st.caption(tr("Условная геометрия прямого марша: верхний этаж заменяет последнюю проступь. Площадки и нормативные ограничения не учтены."))
     elif kind == "Масштаб чертежа":
         scale = st.number_input(tr("Знаменатель масштаба 1:N"), min_value=1, value=100, step=1)
         mode = st.radio(tr("Направление перевода"), ["Реальность → чертёж", "Чертёж → реальность"], format_func=tr)
@@ -993,6 +1027,7 @@ elif menu == "🧮 Калькуляторы":
         l = positive(tr("Длина, м"), 5)
         w = positive(tr("Ширина, м"), 4)
         st.metric(tr("Площадь прямоугольного помещения"), f"{l*w:.2f} м²")
+        diagram([(0,0),(1,0),(1,.8),(0,.8),(0,0)], [(.5,0,f"{l:.2f} m"),(1,.4,f"{w:.2f} m"),(.5,.4,f"S = {l*w:.2f} m²")], True)
         if kind == "Объём помещения":
             h = positive(tr("Высота, м"), 3)
             st.metric(tr("Объём"), f"{l*w*h:.2f} м³")
@@ -1010,6 +1045,8 @@ elif menu == "🧮 Калькуляторы":
         a,b = st.columns(2)
         a.metric(tr("Угол"), f"{math.degrees(math.atan(ratio)):.2f}°")
         b.metric(tr("Уклон"), f"{ratio*100:.2f}%")
+        rise = .75 if ratio > 0 else 0
+        diagram([(0,0),(1,0),(1,rise),(0,0)], [(.5,.02,f"{ratio*100:.2f}%"),(.5,.5,f"α = {math.degrees(math.atan(ratio)):.2f}°")], True)
     else:
         l = positive(tr("Длина помещения, м"), 5)
         w = positive(tr("Ширина помещения, м"), 4)
