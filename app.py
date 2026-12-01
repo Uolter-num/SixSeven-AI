@@ -24,6 +24,98 @@ def save_check(kind, result, sources, details=""):
     del history[30:]
 
 
+def make_pdf(result, kind, details="", sources="", date=""):
+    import re
+    from io import BytesIO
+    from xml.sax.saxutils import escape
+    from reportlab.lib import colors
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle
+    # ReportLab bundles the Cyrillic-capable Vera fonts only partially;
+    # prefer DejaVu on Linux (including Streamlit Community Cloud).
+    candidates = [Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),
+                  Path('/usr/share/fonts/dejavu/DejaVuSans.ttf'),
+                  Path('/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf'),
+                  Path('C:/Windows/Fonts/arial.ttf')]
+    font = next((p for p in candidates if p.is_file()), None)
+    if font is None:
+        raise RuntimeError('Не найден шрифт с кириллицей')
+    pdfmetrics.registerFont(TTFont('SixSeven', str(font)))
+    purple = colors.HexColor('#6246A0')
+    body = ParagraphStyle('body', fontName='SixSeven', fontSize=9, leading=14, spaceAfter=6, splitLongWords=1)
+    heading = ParagraphStyle('heading', parent=body, fontSize=13, leading=18, textColor=purple, spaceBefore=12, spaceAfter=8)
+    cell = ParagraphStyle('cell', parent=body, fontSize=8, leading=11, spaceAfter=0)
+    white = ParagraphStyle('white', parent=cell, textColor=colors.white)
+    def para(value, style=body):
+        value = re.sub(r'\*\*|__|`', '', str(value))
+        value = value.replace('🟢', '').replace('🔴', '').replace('🟡', '')
+        return Paragraph(escape(value).replace('\n', '<br/>'), style)
+    story = [para('Отчёт: ' + kind, heading), para(date or datetime.now(timezone.utc).strftime('%d.%m.%Y %H:%M UTC')),
+             para('Предварительная учебная проверка. Не является официальной экспертизой.')]
+    if details:
+        story.append(para('Исходные данные', heading))
+        story.extend(para(line) for line in details.splitlines() if line.strip())
+    def add_text(text):
+        lines = text.splitlines()
+        i = 0
+        while i < len(lines):
+            line = lines[i].strip()
+            if line.startswith('|') and line.count('|') >= 2:
+                rows = []
+                while i < len(lines) and lines[i].strip().startswith('|'):
+                    parts = [x.strip() for x in lines[i].strip().strip('|').split('|')]
+                    if not all(re.fullmatch(r'[:\-\s]+', x) for x in parts):
+                        rows.append(parts)
+                    i += 1
+                if rows and len(rows[0]) == 4 and all(len(r)==4 for r in rows):
+                    data = [[para(x, white if j==0 else cell) for x in row] for j,row in enumerate(rows)]
+                    table = LongTable(data, colWidths=[105,80,225,101], repeatRows=1, splitInRow=1)
+                    commands = [('BACKGROUND',(0,0),(-1,0),purple),('VALIGN',(0,0),(-1,-1),'TOP'),('GRID',(0,0),(-1,-1),0.4,colors.HexColor('#DDD6FE')),('TOPPADDING',(0,0),(-1,-1),7),('BOTTOMPADDING',(0,0),(-1,-1),7)]
+                    for j,row in enumerate(rows[1:],1):
+                        status=row[-1].casefold()
+                        color = '#FDE8E8' if 'не соответствует' in status else '#FFF2C7' if 'недостаточно' in status else '#DDF5E6' if 'соответствует' in status else '#F3F0FA'
+                        commands.append(('BACKGROUND',(-1,j),(-1,j),colors.HexColor(color)))
+                    table.setStyle(TableStyle(commands))
+                    story.extend([table,Spacer(1,8)])
+                else:
+                    story.extend(para(' | '.join(r)) for r in rows)
+                continue
+            if line.startswith('#'):
+                story.append(para(line.lstrip('# '), heading))
+            elif line and line != '---':
+                story.append(para(line))
+            i += 1
+    add_text(result)
+    if sources:
+        story.append(para('Приложение: использованные фрагменты норм', heading))
+        for line in sources.splitlines():
+            if line.strip(): story.append(para(line))
+    buffer = BytesIO()
+    def decorate(canvas, doc):
+        w,h=A4
+        canvas.setFillColor(purple); canvas.rect(0,h-65,w,65,fill=1,stroke=0)
+        canvas.setFillColor(colors.white); canvas.setFont('SixSeven',24); canvas.drawString(36,h-43,'67')
+        canvas.setFont('SixSeven',13); canvas.drawString(85,h-31,'SixSeven AI')
+        canvas.setFont('SixSeven',8); canvas.drawString(85,h-45,'ARCHITECTURE INTELLIGENCE')
+        canvas.setFillColor(purple); canvas.setFont('SixSeven',8); canvas.drawString(36,25,'SixSeven AI · Учебный отчёт'); canvas.drawRightString(w-36,25,f'Страница {doc.page}')
+    SimpleDocTemplate(buffer,pagesize=A4,leftMargin=36,rightMargin=36,topMargin=82,bottomMargin=42,title='SixSeven AI — '+kind).build(story,onFirstPage=decorate,onLaterPages=decorate)
+    return buffer.getvalue()
+
+
+def pdf_download(result, kind, key, details="", sources="", date=""):
+    if st.button('Подготовить PDF-отчёт', key='prepare_'+key):
+        try:
+            st.session_state['pdf_'+key] = (result, details, sources, make_pdf(result,kind,details,sources,date))
+        except Exception:
+            st.error('Не удалось сформировать PDF. TXT-отчёт остаётся доступным.')
+    cached = st.session_state.get('pdf_'+key)
+    if cached and cached[:3] == (result, details, sources):
+        st.download_button('Скачать PDF-отчёт', cached[3], file_name='SixSeven_'+key+'.pdf', mime='application/pdf', key='pdf_dl_'+key)
+
+
 BASE_DIR = Path(__file__).parent
 
 norm_files = [
@@ -520,6 +612,7 @@ elif menu == "📐 Анализ чертежей":
             with st.expander("Использованные фрагменты норм"):
                 st.text(result["sources"])
             st.download_button("Скачать отчёт по чертежу", data=("Распознанные и сверенные данные:\n" + reviewed + "\n\n" + result["result"]).encode("utf-8-sig"), file_name="SixSeven_drawing_report.txt", mime="text/plain")
+            pdf_download(result["result"], "Анализ чертежа", "drawing", reviewed, result["sources"])
     st.divider()
     st.caption("SixSeven AI — учебная предварительная проверка. Не заменяет профессиональную экспертизу.")
     st.stop()
@@ -681,6 +774,7 @@ elif menu == "🕒 История проверок":
                     st.text(item["sources"])
                 report = "\n\n".join([item["date"], item["kind"], item["details"], item["result"], item["sources"]])
                 st.download_button("Скачать отчёт", report.encode("utf-8-sig"), file_name=f"SixSeven_{uid[:8]}.txt", mime="text/plain", key="dl_" + uid)
+                pdf_download(item["result"], item["kind"], uid, item["details"], item["sources"], item["date"])
                 if st.button("Удалить запись", key="del_" + uid):
                     history.remove(item)
                     st.rerun()
@@ -839,6 +933,7 @@ if st.button("Проверить проект", type="primary"):
                 st.session_state["result"] = answer
                 st.session_state["sources"] = context
                 save_check("Проект", answer, context, project[:20000])
+                st.session_state["report_project"] = project[:20000]
 
         except Exception as e:
             st.error(
@@ -862,6 +957,8 @@ if "result" in st.session_state:
         file_name="SixSeven_report.txt",
         mime="text/plain"
     )
+
+    pdf_download(st.session_state["result"], "Проверка проекта", "project", st.session_state.get("report_project", ""), st.session_state["sources"])
 
 st.divider()
 st.caption(
