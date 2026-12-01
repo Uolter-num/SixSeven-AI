@@ -385,10 +385,35 @@ def comparison_rows(result):
         for label in ('не соответствует', 'недостаточно данных', 'соответствует', 'рекомендация'):
             if status == label or status.startswith(label + ' ('):
                 name = re.sub(r'[*`_]', '', cells[0]).strip()
-                key = ' '.join(name.casefold().replace('ё', 'е').split())
+                key = comparison_key(name)
                 rows.setdefault(key, []).append((name, cells[1], cells[2], label))
                 break
     return rows
+
+
+TRANSLATIONS.update({
+    'Уточнено до соответствия': 'Сәйкестікке дейін нақтыланды',
+    'Несопоставленные группы': 'Сәйкестендірілмеген топтар',
+    'Сопоставление по точным названиям и словарю синонимов. Неоднозначные группы не учитываются как исправления. Различающиеся требования необходимо сверить отдельно. Это не экспертиза.': 'Нақты атаулар және синонимдер сөздігі бойынша салыстыру. Бірмәнді емес топтар түзету ретінде есептелмейді. Әртүрлі талаптарды бөлек тексеру қажет. Бұл сараптама емес.'
+})
+
+
+def comparison_key(name):
+    name = re.sub(r'[^\w\s]', ' ', name.casefold().replace('ё', 'е'))
+    name = ' '.join(name.split())
+    # Conservative aliases: preserve location and qualifiers rather than fuzzy matching.
+    aliases = {
+        'ширина входного проема': 'ширина входной двери',
+        'ширина входной двери в свету': 'ширина входной двери',
+        'ширина входного дверного проема': 'ширина входной двери',
+        'ширина входного проема в свету': 'ширина входной двери',
+        'ширина внутренних дверей в свету': 'ширина внутренней двери',
+        'ширина внутренних дверей': 'ширина внутренней двери',
+        'ширина внутренней двери в свету': 'ширина внутренней двери',
+        'высота порога входной двери': 'высота входного порога',
+        'продольный уклон пандуса': 'уклон пандуса',
+    }
+    return aliases.get(name, name)
 
 
 def show_comparison(history):
@@ -421,7 +446,7 @@ def show_comparison(history):
         st.warning(tr('В одной из проверок не найдена таблица статусов.'))
         return
     output = []
-    fixed = worsened = 0
+    fixed = worsened = improved = unmatched = 0
     for key in dict.fromkeys([*old, *new]):
         x, y = old.get(key, []), new.get(key, [])
         comparable = len(x) == len(y) == 1
@@ -432,20 +457,37 @@ def show_comparison(history):
             different = u[2].strip().casefold() != v[2].strip().casefold()
             if u[3] == 'не соответствует' and v[3] == 'соответствует':
                 change = 'Устранено по ответам ИИ'; fixed += 1
-            elif u[3] == 'соответствует' and v[3] == 'не соответствует':
+            elif u[3] != 'не соответствует' and v[3] == 'не соответствует':
                 change = 'Новое несоответствие по ИИ'; worsened += 1
+            elif u[3] == 'недостаточно данных' and v[3] == 'соответствует':
+                change = 'Уточнено до соответствия'; improved += 1
             elif u[3] == v[3]:
                 change = 'Статус без изменений'
             else:
                 change = 'Статус изменился — уточнить'
             if different:
                 change += ' (текст требования различается — сверить)'
-        output.append({'Параметр': (x or y)[0][0], 'До': u[1] if u else '—', 'После': v[1] if v else '—', 'Требование до': u[2] if u else '—', 'Требование после': v[2] if v else '—', 'Статус до': u[3] if u else '—', 'Статус после': v[3] if v else '—', 'Изменение': change})
-    c1, c2 = st.columns(2)
+        else:
+            unmatched += 1
+        output.append({'Параметр': ' / '.join(dict.fromkeys(r[0] for r in x+y)), 'До': u[1] if u else '—', 'После': v[1] if v else '—', 'Требование до': u[2] if u else '—', 'Требование после': v[2] if v else '—', 'Статус до': u[3] if u else '—', 'Статус после': v[3] if v else '—', 'Изменение': change})
+    c1, c2, c3, c4 = st.columns(4)
     c1.metric(tr('Устранено по ответам ИИ'), fixed)
     c2.metric(tr('Новые несоответствия по ИИ'), worsened)
-    st.dataframe([{tr(k): (tr(v.removesuffix(" (текст требования различается — сверить)")) + tr(" (текст требования различается — сверить)") if v.endswith(" (текст требования различается — сверить)") else tr(v)) if k in ("Статус до", "Статус после", "Изменение") else v for k,v in row.items()} for row in output], use_container_width=True, hide_index=True)
-    st.caption(tr('Счётчики отражают изменения статусов ИИ для однозначно совпавших названий параметров, даже если текст требований различается. Такие требования необходимо сверить отдельно. Результаты ИИ требуют проверки специалистом; это не экспертиза.'))
+    c3.metric(tr('Уточнено до соответствия'), improved)
+    c4.metric(tr('Несопоставленные группы'), unmatched)
+    import pandas as pd
+    suffix = ' (текст требования различается — сверить)'
+    def translate_value(v):
+        return tr(v.removesuffix(suffix)) + tr(suffix) if v.endswith(suffix) else tr(v)
+    df = pd.DataFrame([{tr(k): translate_value(v) if k in ('Статус до', 'Статус после', 'Изменение') else v for k,v in row.items()} for row in output])
+    def highlight(v):
+        for label, color in [('Устранено по ответам ИИ', '#14532d'), ('Уточнено до соответствия', '#14532d'), ('Новое несоответствие по ИИ', '#7f1d1d'), ('Нет однозначной пары', '#713f12'), ('Статус изменился — уточнить', '#713f12'), ('недостаточно данных', '#713f12'), ('не соответствует', '#7f1d1d'), ('соответствует', '#14532d')]:
+            if str(v).startswith(tr(label)):
+                return f'background-color: {color}; color: #ffffff'
+        return ''
+    styled = df.style.applymap(highlight, subset=[tr('Статус до'), tr('Статус после'), tr('Изменение')])
+    st.dataframe(styled, use_container_width=True, hide_index=True, height=min(650, 38 + 36 * len(df)))
+    st.caption(tr('Сопоставление по точным названиям и словарю синонимов. Неоднозначные группы не учитываются как исправления. Различающиеся требования необходимо сверить отдельно. Это не экспертиза.'))
 
 
 def show_statistics(result):
