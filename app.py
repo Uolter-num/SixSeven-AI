@@ -339,7 +339,7 @@ def find_norms(query, expanded=False, preferred_query=None):
     clean = re.sub(r"(?:СП|СН|SP|SN)\s*(?:РК|RK)\s*\d\.\d{2}-\d{3}(?:-\d{4})?\*?", " ", query, flags=re.I)
     queries = [clean[:20000]]
     queries += [line.strip()[:500] for line in clean.splitlines() if 5 <= len(line.strip()) <= 500][:40]
-    aliases = {"коридор": "коридоры проходы коммуникационные пути движения ширина в свету эвакуация", "дәліз": "коридор проход ширина в свету", "освещ": "освещенность КЕО естественный свет", "тұрақ": "стоянка парковка машиноместо", "эвакуац": "эвакуационные выходы пути эвакуации"}
+    aliases = {"разворот": "диаметр зоны самостоятельного разворота кресло коляска 4.3.2.43", "порог": "высота порога входной наружной двери 4.3.2.5", "пандус": "продольный уклон пандуса 4.3.2.30", "коридор": "коридоры проходы коммуникационные пути движения ширина в свету эвакуация", "дәліз": "коридор проход ширина в свету", "освещ": "освещенность КЕО естественный свет", "тұрақ": "стоянка парковка машиноместо", "эвакуац": "эвакуационные выходы пути эвакуации"}
     for term, extra in aliases.items():
         if term in clean.lower():
             queries.append(extra)
@@ -592,13 +592,66 @@ def show_statistics(result):
     st.caption(tr("Доли рассчитаны по распознанным строкам таблицы ИИ, а не по всем требованиям к зданию. Это не оценка безопасности или официального соответствия проекта."))
 
 
+def validate_report_rows(answer, context, kk=False):
+    """Conservative structural check: a cited clause must occur on its cited PDF page."""
+    sources = {}
+    blocks = re.split(r"(?m)^Документ: (.+)\nСтраница PDF: (\d+)\n", context)
+    for i in range(1, len(blocks), 3):
+        for code in norm_codes(blocks[i]):
+            sources[(code, int(blocks[i+1]))] = blocks[i+2]
+    pattern = re.compile(r"\[([^,\]\n]+),\s*PDF:\s*(\d+),\s*(?:п\.\s*)?(\d+(?:\.\d+){1,5})\]", re.I)
+    def valid(m):
+        name, page, clause = m.groups()
+        return any(re.search(r"(?m)^\s*" + re.escape(clause) + r"(?![\d.])", sources.get((code, int(page)), "")) for code in norm_codes(name))
+    lines = answer.splitlines()
+    active = False
+    changed = 0
+    for i, line in enumerate(lines):
+        if not line.strip().startswith('|'):
+            active = False
+            continue
+        cells = re.split(r"(?<!\\)\|", line.strip().strip('|'))
+        if len(cells) != 4:
+            continue
+        status = normalize_status(re.sub(r"[🟢🔴🟡🔵*`_\ufe0f]", "", cells[-1]).strip().casefold())
+        if status in ('статус', 'мәртебе'):
+            active = True
+            continue
+        if not active or status not in ('соответствует', 'не соответствует', 'рекомендация'):
+            continue
+        refs = list(pattern.finditer(cells[2]))
+        if not refs or not all(valid(m) for m in refs):
+            cells[2] = ' Дереккөз расталмады ' if kk else ' Источник не подтверждён '
+            cells[3] = ' Деректер жеткіліксіз ' if kk else ' Недостаточно данных '
+            lines[i] = '|' + '|'.join(cells) + '|'
+            changed += 1
+    # Rebuild narrative from validated rows; do not retain potentially contradictory AI claims.
+    if changed:
+        rows = comparison_rows('\n'.join(lines))
+        headings = re.compile(r'^#{1,6}\s*(?:[3-7]\.\s*)?', re.M)
+        # Preserve the description and table only, then derive the remaining sections.
+        last = max((i for i,l in enumerate(lines) if l.strip().startswith('|')), default=-1)
+        lines = lines[:last+1]
+        lines += ['', '### ' + ('Дереккөздерді тексеру' if kk else 'Проверка источников'), '',
+                  (f'{changed} жолда PDF беті мен тармақ сәйкестендірілмеді. Мәртебе өзгертілді.' if kk else f'В {changed} строках не удалось сопоставить пункт и страницу PDF. Статусы изменены на «Недостаточно данных».'), '',
+                  '### ' + ('Түзету және нақтылау' if kk else 'Исправления и уточнения')]
+        for group in rows.values():
+            for name, value, requirement, status in group:
+                if status == 'не соответствует':
+                    lines.append(f'- {name}: {requirement}')
+                elif status == 'недостаточно данных':
+                    lines.append(f'- {name}: ' + ('Деректер мен нормативті нақтылау қажет.' if kk else 'Уточнить исходные данные и нормативный источник.'))
+    return '\n'.join(lines)
+
+
 def reviewed_answer(client, prompt, context, project):
     """Second-pass review; not a substitute for independent expert verification."""
+    prompt += "\nВ каждой строке таблицы в столбце требования укажи источник строго в формате [СП РК 3.06-101-2012*, PDF: 17, п. 4.3.2.4] (это пример формата, не готовая ссылка). Используй физический номер PDF из заголовка источника, а не печатный номер. Не используй пример как источник."
     first = client.models.generate_content(model=MODEL, contents=prompt + "\n" + language_instruction()).text
     if not first or not first.strip():
         raise ValueError("Пустой ответ Gemini")
     audit = f"""Ты независимый редактор предварительной учебной проверки.
-Исправь черновик и верни полный итоговый ответ в исходном формате.
+Исправь черновик и верни полный итоговый ответ в исходном формате. В каждой строке таблицы в столбце требования сохрани ссылки строго в формате [название документа, PDF: номер, п. номер пункта]. Используй физический номер PDF из заголовка источника, не печатный номер.
 {CHECK_RULES}
 Для каждого нормативного вывода проверь, что документ, страница PDF и пункт
 действительно присутствуют в источниках и подтверждают именно это требование.
@@ -618,6 +671,7 @@ def reviewed_answer(client, prompt, context, project):
     final = client.models.generate_content(model=MODEL, contents=audit + "\n" + language_instruction()).text
     if not final or not final.strip():
         raise ValueError("Пустой ответ повторной проверки")
+    final = validate_report_rows(final, context, st.session_state["ui_language"] == "kk")
     # Detect simple contradictory bounds between a table and its recommendations.
     import re
     bounds = re.compile(r"не\s+(менее|более)\s+(\d+(?:[.,]\d+)?)\s*(мм|см|м²|м|%)", re.I)
