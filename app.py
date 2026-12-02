@@ -1002,11 +1002,72 @@ st.markdown("""
 
 
 with st.sidebar:
-    st.markdown("""
+        st.markdown("""
+    <style>
+    .meme67-logo {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        height: 115px;
+    }
+
+    .meme67-side {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        animation: meme67-move 0.85s ease-in-out infinite alternate;
+    }
+
+    .meme67-right {
+        animation-direction: alternate-reverse;
+    }
+
+    .meme67-digit {
+        font-size: 58px;
+        font-weight: 900;
+        line-height: 1;
+        color: #C4B5FD;
+        text-shadow: 0 0 25px #8B5CF6;
+    }
+
+    .meme67-hand {
+        width: 54px;
+        height: 34px;
+        filter: drop-shadow(0 0 5px #8B5CF6);
+    }
+
+    @keyframes meme67-move {
+        from { transform: translateY(-10px); }
+        to { transform: translateY(10px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .meme67-side {
+            animation: none;
+        }
+    }
+    </style>
+
     <div style="text-align:center; padding:4px 8px 8px;">
-        <div style="font-size:54px; font-weight:900;
-        color:#C4B5FD; text-shadow:0 0 20px #8B5CF6;">
-            67
+        <div class="meme67-logo">
+            <div class="meme67-side">
+                <span class="meme67-digit">6</span>
+                <svg class="meme67-hand" viewBox="0 0 80 48">
+                    <path d="M3 33 L19 33 Q27 22 36 23 L47 26 Q54 28 51 33 L36 33 L59 23 Q67 20 69 24 Q72 28 65 32 L44 44 Q34 48 23 42 L3 42 Z"
+                    fill="#392652" stroke="#C4B5FD"
+                    stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div class="meme67-side meme67-right">
+                <span class="meme67-digit">7</span>
+                <svg class="meme67-hand" viewBox="0 0 80 48"
+                style="transform:scaleX(-1);">
+                    <path d="M3 33 L19 33 Q27 22 36 23 L47 26 Q54 28 51 33 L36 33 L59 23 Q67 20 69 24 Q72 28 65 32 L44 44 Q34 48 23 42 L3 42 Z"
+                    fill="#392652" stroke="#C4B5FD"
+                    stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+            </div>
         </div>
         <div style="font-size:23px; font-weight:700;">
             SixSeven AI
