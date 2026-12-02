@@ -1006,8 +1006,25 @@ elif menu == "📚 Библиотека норм":
     st.stop()
 
 elif menu == "📐 Анализ чертежей":
-    st.header(tr("📐 Анализ архитектурных чертежей"))
-    st.caption(tr("Предварительное распознавание чертежа и проверка по подключённым нормам РК."))
+    kk_drawing = st.session_state.get("ui_language") == "kk"
+    drawing_title = "Сәулеттік сызбаларды талдау" if kk_drawing else "Анализ архитектурных чертежей"
+    drawing_subtitle = "Сызба элементтерін тану және қосылған ҚР құрылыс нормалары бойынша алдын ала тексеру." if kk_drawing else "Распознавание элементов чертежа и предварительная проверка по подключённым строительным нормам РК."
+    drawing_steps = ("01 · Жүктеу", "02 · Тану", "03 · Тексеру") if kk_drawing else ("01 · Загрузка", "02 · Распознавание", "03 · Проверка")
+    st.markdown(f"""
+<style>
+.project-hero {{ background: linear-gradient(120deg,#29203e,#171525); border:1px solid #55406f; border-radius:18px; padding:22px 26px; margin-bottom:8px; }}
+.project-hero h1 {{font-size:30px; margin:4px 0 8px; padding:0; color:#f4edff;}}
+.project-hero p {{color:#c9bbdf; margin:0;}}
+.project-kicker {{color:#b99af4; font-size:11px; letter-spacing:3px;}}
+.project-steps {{display:flex; flex-wrap:wrap; gap:8px; margin-top:18px;}}
+.project-steps span {{flex:1 1 140px; padding:9px 12px; border:1px solid #55406f; border-radius:9px; color:#e6d8ff; background:#211a31; font-size:13px;}}
+[data-testid="stMain"] [data-testid="stFileUploaderDropzone"] {{border:1px dashed #8766b5; border-radius:14px; background:#201a30;}}
+[data-testid="stMain"] [data-testid="stTextArea"] textarea {{background:#191729; color:#f4edff;}}
+[data-testid="stMain"] [data-testid="stMetric"] {{background:#211b30; border:1px solid #49365f; border-radius:12px; padding:14px;}}
+</style>
+<div class="project-hero"><div class="project-kicker">SIXSEVEN AI · DRAWING WORKSPACE</div><h1>{drawing_title}</h1><p>{drawing_subtitle}</p><div class="project-steps">{''.join(f'<span>{step}</span>' for step in drawing_steps)}</div></div>
+""", unsafe_allow_html=True)
+    st.caption("PNG · JPG · PDF | 20 МБ дейін" if kk_drawing else "PNG · JPG · PDF | До 20 МБ")
     drawing = st.file_uploader(tr("Загрузите чертёж"), type=["png", "jpg", "jpeg", "pdf"], key="drawing_file")
     details = st.text_area(tr("Дополнительные сведения о проекте"), placeholder=tr("Тип здания, назначение, этаж, единицы измерения..."), key="drawing_details")
     page_number = 1
@@ -1037,7 +1054,7 @@ elif menu == "📐 Анализ чертежей":
     allowed = st.checkbox(tr("Разрешаю отправку чертежа и описания в Gemini"), key="drawing_consent")
     import hashlib
     signature = hashlib.sha256((image_bytes or b"") + details.encode("utf-8")).hexdigest()
-    if st.button(tr("Распознать чертёж"), type="primary", key="drawing_recognize"):
+    if st.button(tr("Распознать чертёж"), type="primary", key="drawing_recognize", use_container_width=True):
         st.session_state.pop("drawing_analysis", None)
         st.session_state.pop("drawing_recognition", None)
         if not allowed or not image_bytes:
