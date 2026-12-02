@@ -425,6 +425,31 @@ CHECK_RULES = """Проверяй каждый предоставленный п
 MODEL = "gemini-3.5-flash-lite"
 
 
+def normalize_report_table(result):
+    """Convert recognized three-column status tables to the canonical four columns."""
+    output = []
+    active = False
+    for line in result.splitlines():
+        if not line.strip().startswith('|'):
+            active = False
+            output.append(line)
+            continue
+        cells = re.split(r"(?<!\\)\|", line.strip().strip('|'))
+        if len(cells) == 3:
+            status = re.sub(r'[*`_]', '', cells[-1]).strip().casefold()
+            if status in ('статус', 'мәртебе'):
+                active = True
+                cells.insert(1, ' Сызбада ' if status == 'мәртебе' else ' На чертеже ')
+            elif active:
+                cells.insert(1, ' --- ' if all(re.fullmatch(r'[:\s-]+', c) for c in cells) else ' — ')
+            if active:
+                line = '|' + '|'.join(cells) + '|'
+        else:
+            active = False
+        output.append(line)
+    return '\n'.join(output)
+
+
 def count_statuses(result):
     import re
     labels = ("не соответствует", "недостаточно данных", "соответствует", "рекомендация")
@@ -675,7 +700,7 @@ def reviewed_answer(client, prompt, context, project):
     if not first or not first.strip():
         raise ValueError("Пустой ответ Gemini")
     audit = f"""Ты независимый редактор предварительной учебной проверки.
-Исправь черновик и верни полный итоговый ответ в исходном формате. В каждой строке таблицы в столбце требования сохрани ссылки строго в формате [название документа, PDF: номер, п. номер пункта]. Используй физический номер PDF из заголовка источника, не печатный номер.
+Исправь черновик и верни полный итоговый ответ. Таблица обязательно содержит ровно четыре столбца: параметр, исходное значение, требование, статус. Общий вывод оформи отдельным Markdown-заголовком. В каждой строке таблицы в столбце требования сохрани ссылки строго в формате [название документа, PDF: номер, п. номер пункта]. Используй физический номер PDF из заголовка источника, не печатный номер.
 {CHECK_RULES}
 Для каждого нормативного вывода проверь, что документ, страница PDF и пункт
 действительно присутствуют в источниках и подтверждают именно это требование.
@@ -695,6 +720,7 @@ def reviewed_answer(client, prompt, context, project):
     final = client.models.generate_content(model=MODEL, contents=audit + "\n" + language_instruction()).text
     if not final or not final.strip():
         raise ValueError("Пустой ответ повторной проверки")
+    final = normalize_report_table(final)
     final = validate_report_rows(final, context, st.session_state["ui_language"] == "kk")
     # Detect simple contradictory bounds between a table and its recommendations.
     import re
@@ -714,6 +740,9 @@ def reviewed_answer(client, prompt, context, project):
         final += "\n\n**Предупреждение автоматической проверки:** обнаружены потенциально противоречивые направления числовых ограничений в таблице и рекомендациях. Сверьте их с нормативным источником перед использованием результата."
     # Derive the summary from explicit table statuses, not free-form AI prose.
     counts = count_statuses(final)
+    if not sum(counts.values()):
+        final = re.sub(r"(?im)^\s*(?:#{1,6}\s*|\*\*)?(?:7\.\s*)?(?:Общий вывод|Жалпы қорытынды)[^\n]*[\s\S]*$", "", final)
+        final += "\n\n" + ("### Жалпы қорытынды\n\nМәртебелер кестесі танылмады. Қорытынды жасау мүмкін емес." if st.session_state["ui_language"] == "kk" else "### Общий вывод\n\nТаблица статусов не распознана. Сделать вывод невозможно.")
     if sum(counts.values()):
         summary = (f"По таблице предварительной проверки: несоответствия — {counts.get('не соответствует', 0)}; "
                    f"соответствия — {counts.get('соответствует', 0)}; "
@@ -722,8 +751,8 @@ def reviewed_answer(client, prompt, context, project):
                    "Вывод относится только к оценённым параметрам. Нормативные ссылки и применимость требований требуют проверки специалистом. Не является официальной экспертизой.")
         if st.session_state['ui_language'] == 'kk':
             summary = (f"Алдын ала тексеру кестесі бойынша: сәйкессіздіктер — {counts['не соответствует']}; сәйкестіктер — {counts['соответствует']}; деректер жеткіліксіз — {counts['недостаточно данных']}; ұсыныстар — {counts['рекомендация']}. Бағаланған параметрлерге ғана қатысты. Нормативтік сілтемелерді маман тексеруі тиіс. Ресми сараптама емес.")
-        pattern = r"(?im)^(#{1,6}\s*(?:7\.\s*)?(?:Общий вывод|Жалпы қорытынды)[^\n]*)\n[\s\S]*?(?=^#{1,6}\s|^\*\*Предупреждение автоматической проверки|\Z)"
-        final, replaced = re.subn(pattern, lambda m: m.group(1) + "\n\n" + summary + "\n\n", final, count=1)
+        pattern = r"(?im)^\s*(?:#{1,6}\s*|\*\*)?(?:7\.\s*)?(Общий вывод|Жалпы қорытынды)[^\n]*[\s\S]*?(?=^#{1,6}\s|^\*\*Предупреждение автоматической проверки|\Z)"
+        final, replaced = re.subn(pattern, lambda m: "### " + m.group(1) + "\n\n" + summary + "\n\n", final, count=1)
         if not replaced:
             final += ("\n\n### Кесте мәртебелерінің жиынтығы\n\n" if st.session_state["ui_language"] == "kk" else "\n\n### Сводка статусов таблицы\n\n") + summary
     return localize_report(clean_answer(final))
