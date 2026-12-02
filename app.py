@@ -1265,17 +1265,52 @@ elif menu == "📐 Анализ чертежей":
     st.stop()
 
 elif menu == "💬 ИИ-консультант":
-    st.header(tr("💬 ИИ-консультант"))
-    st.caption(tr("Учебные консультации по подключённым строительным нормам РК."))
-    st.info(tr("Например: какие требования предъявляются к ширине входной двери? Укажите тип здания."))
+    kk_chat = st.session_state.get("ui_language") == "kk"
+    def ct(ru, kk):
+        return kk if kk_chat else ru
+    st.markdown(f"""
+    <style>
+    .consult-hero {{background:linear-gradient(120deg,#302344,#171525);border:1px solid #55406f;border-radius:18px;padding:24px 26px;margin-bottom:14px;}}
+    .consult-hero h1 {{color:#f4edff;font-size:30px;margin:5px 0;padding:0;}}
+    .consult-hero p {{color:#c9bbdf;margin:8px 0 16px;}}
+    .consult-kicker {{color:#b99af4;font-size:11px;letter-spacing:3px;}}
+    .consult-tags {{display:flex;gap:8px;flex-wrap:wrap;}}
+    .consult-tags span {{background:#332646;border:1px solid #594374;border-radius:8px;padding:6px 12px;color:#e6d8ff;font-size:13px;}}
+    [data-testid="stChatMessage"] {{background:#1b1729;border:1px solid #40334f;border-radius:14px;padding:14px;}}
+    [data-testid="stChatInput"] {{border-radius:14px;}}
+    </style>
+    <div class="consult-hero"><div class="consult-kicker">SIXSEVEN AI · INTELLIGENT ASSISTANT</div>
+    <h1>{ct('ИИ-консультант','ЖИ-кеңесші')}</h1>
+    <p>{ct('Ваш помощник по строительным нормам Республики Казахстан.','Қазақстан Республикасының құрылыс нормалары бойынша көмекшіңіз.')}</p>
+    <div class="consult-tags"><span>{len(documents)} · {ct('Документов','Құжаттар')}</span><span>{total_pages} · {ct('Страниц PDF','PDF беттері')}</span><span>Gemini AI</span></div></div>
+    """, unsafe_allow_html=True)
     st.caption(tr("Не вводите персональные или конфиденциальные данные. Вопрос и последние сообщения отправляются в Gemini."))
     allowed_chat = st.checkbox(tr("Разрешаю отправку учебного диалога в Gemini"), key="chat_consent")
+    st.subheader(ct("Популярные вопросы", "Танымал сұрақтар"))
+    st.caption(ct("Выберите тему, чтобы отправить готовый вопрос. Для отправки необходимо согласие выше.", "Дайын сұрақты жіберу үшін тақырыпты таңдаңыз. Жіберу үшін жоғарыдағы келісім қажет."))
+    topics = [
+        ("🚪 " + ct("Входные двери", "Кіреберіс есіктер"), ct("Какая минимальная ширина доступной входной двери общественного здания?", "Қоғамдық ғимараттағы қолжетімді кіреберіс есігінің ең аз ені қандай?")),
+        ("♿ " + ct("Доступность МГН", "Қолжетімділік"), ct("Какие требования к уклону пандуса общественного здания?", "Қоғамдық ғимарат пандусының еңісіне қандай талаптар қойылады?")),
+        ("🛡️ " + ct("Пожарная безопасность", "Өрт қауіпсіздігі"), ct("Какие требования к эвакуационным выходам общественного здания?", "Қоғамдық ғимараттың эвакуациялық шығу жолдарына қандай талаптар қойылады?")),
+        ("📐 " + ct("Размеры помещений", "Бөлме өлшемдері"), ct("Какая минимальная ширина доступного коридора общественного здания?", "Қоғамдық ғимараттағы қолжетімді дәліздің ең аз ені қандай?")),
+    ]
+    quick_question = None
+    for offset in (0, 2):
+        for j, col in enumerate(st.columns(2)):
+            i = offset + j
+            with col:
+                if st.button(topics[i][0], key=f"consult_topic_{i}", use_container_width=True, disabled=not allowed_chat):
+                    quick_question = topics[i][1]
     if "consult_chat" not in st.session_state:
         st.session_state["consult_chat"] = []
     if st.button(tr("Очистить диалог"), key="clear_consult"):
         st.session_state["consult_chat"] = []
         st.rerun()
     history = st.session_state["consult_chat"]
+    if not history:
+        with st.chat_message("assistant", avatar="💬"):
+            st.markdown("**SixSeven Assistant**")
+            st.write(ct("Здравствуйте! Какой архитектурный вопрос вас интересует?", "Сәлеметсіз бе! Сізді қандай сәулеттік сұрақ қызықтырады?"))
     for message in history:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
@@ -1283,6 +1318,7 @@ elif menu == "💬 ИИ-консультант":
                 with st.expander(tr("Использованные фрагменты норм")):
                     st.text(message["sources"])
     question = st.chat_input(tr("Задайте вопрос по строительным нормам..."), disabled=not allowed_chat, max_chars=4000)
+    question = quick_question or question
     if question and allowed_chat:
         prior = "\n".join(m["role"] + ": " + m["content"][:2000] for m in history[-6:])
         history.append({"role": "user", "content": question})
