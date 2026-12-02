@@ -9,7 +9,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 st.set_page_config(
-    page_title="SixSeven AI",
+    page_title="SixSeven AI — Architecture Intelligence",
     page_icon=str(Path(__file__).parent / "sixseven_icon.png"),
     layout="wide"
 )
