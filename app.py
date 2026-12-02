@@ -174,25 +174,25 @@ def make_pdf(result, kind, details="", sources="", date=""):
                       ('не соответствует', 'Несоответствия', '#EF4444'),
                       ('недостаточно данных', 'Недостаточно данных', '#EAB308'),
                       ('рекомендация', 'Строки со статусом «Рекомендация»', '#3B82F6')]
-        drawing = Drawing(145, 145)
+        drawing = Drawing(125, 125)
         angle = 90
         for key, label, color in categories:
             sweep = 360 * counts[key] / total
             if sweep >= 359.999:
-                drawing.add(Circle(72, 72, 60, fillColor=colors.HexColor(color), strokeColor=None))
+                drawing.add(Circle(62, 62, 51, fillColor=colors.HexColor(color), strokeColor=None))
             elif sweep:
-                drawing.add(Wedge(72, 72, 60, angle, angle+sweep, fillColor=colors.HexColor(color), strokeColor=None))
+                drawing.add(Wedge(62, 62, 51, angle, angle+sweep, fillColor=colors.HexColor(color), strokeColor=None))
             angle += sweep
-        drawing.add(Circle(72, 72, 38, fillColor=colors.white, strokeColor=None))
-        drawing.add(String(72, 65, str(total), fontName='SixSeven', fontSize=22, textAnchor='middle', fillColor=purple))
+        drawing.add(Circle(62, 62, 33, fillColor=colors.white, strokeColor=None))
+        drawing.add(String(62, 55, str(total), fontName='SixSeven', fontSize=22, textAnchor='middle', fillColor=purple))
         rows = [[para(tr('Статус'), white), para(tr('Количество'), white), para(tr('Доля'), white)]]
         for key, label, color in categories:
             rows.append([para(tr(label), cell), para(counts[key], cell), para(f'{counts[key]/total:.1%}', cell)])
         legend = Table(rows, colWidths=[160,75,60])
-        legend.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),purple), ('VALIGN',(0,0),(-1,-1),'MIDDLE'), ('TOPPADDING',(0,0),(-1,-1),7), ('BOTTOMPADDING',(0,0),(-1,-1),7)] + [('LINEBELOW',(0,i),(-1,i),1,colors.HexColor(c[2])) for i,c in enumerate(categories,1)]))
-        panel = Table([[drawing, legend]], colWidths=[160, 345])
+        legend.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),purple), ('VALIGN',(0,0),(-1,-1),'MIDDLE'), ('TOPPADDING',(0,0),(-1,-1),5), ('BOTTOMPADDING',(0,0),(-1,-1),5)] + [('LINEBELOW',(0,i),(-1,i),1,colors.HexColor(c[2])) for i,c in enumerate(categories,1)]))
+        panel = Table([[drawing, legend]], colWidths=[140, 365])
         panel.setStyle(TableStyle([('VALIGN',(0,0),(-1,-1),'MIDDLE')]))
-        story.append(KeepTogether([para(tr('Строк с распознанным статусом') + ': ' + str(total)), panel, para(tr('Доли рассчитаны по распознанным строкам таблицы ИИ, а не по всем требованиям к зданию. Это не оценка безопасности или официального соответствия проекта.'))]))
+        story.extend([para(tr('Строк с распознанным статусом') + ': ' + str(total)), panel, para(tr('Доли рассчитаны по распознанным строкам таблицы ИИ, а не по всем требованиям к зданию. Это не оценка безопасности или официального соответствия проекта.'))])
     else:
         story.append(para(tr('Статистика недоступна: не найдена таблица с распознаваемыми статусами.')))
     def add_text(text):
@@ -212,7 +212,7 @@ def make_pdf(result, kind, details="", sources="", date=""):
                     is_check = rows[0][-1].strip().casefold() in ('статус', 'мәртебе') and len(rows[0]) == 4 and any(normalize_status(re.sub(r'[🟢🔴🟡🔵*`_\ufe0f]', '', r[-1]).strip().casefold()).startswith(('соответствует','не соответствует','недостаточно данных','рекомендация')) for r in rows[1:])
                     widths = [100,75,215,115] if is_check else [105,145,155,100] if len(rows[0]) == 4 else [505/len(rows[0])]*len(rows[0])
                     table = LongTable(data, colWidths=widths, repeatRows=1, splitInRow=1)
-                    commands = [('BACKGROUND',(0,0),(-1,0),purple),('VALIGN',(0,0),(-1,-1),'TOP'),('GRID',(0,0),(-1,-1),0.4,colors.HexColor('#DDD6FE')),('TOPPADDING',(0,0),(-1,-1),7),('BOTTOMPADDING',(0,0),(-1,-1),7)]
+                    commands = [('BACKGROUND',(0,0),(-1,0),purple),('VALIGN',(0,0),(-1,-1),'TOP'),('GRID',(0,0),(-1,-1),0.4,colors.HexColor('#DDD6FE')),('TOPPADDING',(0,0),(-1,-1),5),('BOTTOMPADDING',(0,0),(-1,-1),5)]
                     for j,row in enumerate(rows[1:],1) if is_check else []:
                         status=normalize_status(re.sub(r"[🟢🔴🟡🔵*`_\ufe0f]", "", row[-1]).strip().casefold())
                         color = '#FDE8E8' if 'не соответствует' in status else '#FFF2C7' if 'недостаточно' in status else '#DDF5E6' if 'соответствует' in status else '#E4EFFF' if 'рекомендация' in status else '#F3F0FA'
@@ -416,7 +416,7 @@ def citation_warning(answer, context):
 
 
 
-CHECK_RULES = """Проверяй каждый предоставленный параметр отдельно, включая площади комнат. Один физический параметр в одном месте — одна строка. Для ширины одного коридора объединяй обычный и условный пределы в одной строке. Не добавляй отдельное нарушение для проезда двух колясок, если этот режим не установлен. Не создавай собственное итоговое заключение: программа сформирует его автоматически.
+CHECK_RULES = """Проверяй каждый предоставленный параметр отдельно, включая площади комнат. Один физический параметр в одном месте — одна строка. Для ширины одного коридора объединяй обычный и условный пределы в одной строке. Не добавляй отдельное нарушение для проезда двух колясок, если этот режим не установлен. Не создавай собственное итоговое заключение: программа сформирует его автоматически. Для каждой строки несоответствия дай конкретное исправление с числом, единицей и направлением ограничения из того же источника; для недостаточных данных назови недостающее условие. Не повторяй одинаковые строки и не смешивай отдельные помещения.
 Не сравнивай площадь с шириной, длиной или минимальными габаритами.
 Например, площадь 4 м² не доказывает соблюдение размеров 1,65 × 1,65 м.
 Если отсутствует размер, необходимый именно для оцениваемого требования, ставь «Недостаточно данных» только в соответствующей строке.
@@ -629,7 +629,7 @@ def show_statistics(result):
     categories = [("соответствует", "Соответствуют", "#22C55E"),
                   ("не соответствует", "Несоответствия", "#EF4444"),
                   ("недостаточно данных", "Недостаточно данных", "#EAB308"),
-                  ("рекомендация", "Рекомендации", "#3B82F6")]
+                  ("рекомендация", "Строки со статусом «Рекомендация»", "#3B82F6")]
     for pair in (categories[:2], categories[2:]):
         for col, (key, label, color) in zip(st.columns(2), pair):
             col.metric(tr(label), counts[key])
@@ -680,7 +680,7 @@ def validate_report_rows(answer, context, kk=False):
         if status in ('статус', 'мәртебе'):
             active = True
             continue
-        if not active or status not in ('соответствует', 'не соответствует', 'рекомендация'):
+        if not active or not any(status == label or status.startswith(label + ' (') for label in ('соответствует', 'не соответствует', 'рекомендация')):
             continue
         refs = list(pattern.finditer(cells[2]))
         if not refs or not all(valid(m) for m in refs):
@@ -793,14 +793,30 @@ def finalize_report(result, kk=False):
                 a[3] = '🟡 Деректер жеткіліксіз' if kk else '🟡 Недостаточно данных'
             kept[i] = '| ' + ' | '.join(a) + ' |'
             kept[j] = None  # removed below without splitting the table
-    result = '\n'.join(line for line in kept if line is not None)
+    unique = []
+    seen = set()
+    for line in kept:
+        if line is None:
+            continue
+        row = cells(line)
+        if len(row) != 4:
+            seen.clear()
+        elif normalize_status(re.sub(r'[🟢🔴🟡🔵*`_\ufe0f]', '', row[-1]).strip().casefold()) in ('статус', 'мәртебе'):
+            seen.clear()
+        else:
+            key = tuple(' '.join(c.split()) for c in row)
+            if key in seen:
+                continue
+            seen.add(key)
+        unique.append(line)
+    result = '\n'.join(unique)
     counts = count_statuses(result)
     if not sum(counts.values()):
         summary = 'Мәртебелер кестесі танылмады. Қорытынды жасау мүмкін емес.' if kk else 'Таблица статусов не распознана. Сделать вывод невозможно.'
     elif kk:
-        summary = f"Алдын ала тексеру кестесі бойынша: сәйкессіздіктер — {counts['не соответствует']}; сәйкестіктер — {counts['соответствует']}; деректер жеткіліксіз — {counts['недостаточно данных']}; ұсыныстар — {counts['рекомендация']}. Нәтижелерді маман тексеруі тиіс. Ресми сараптама емес."
+        summary = f"Алдын ала тексеру кестесі бойынша: сәйкессіздіктер — {counts['не соответствует']}; сәйкестіктер — {counts['соответствует']}; деректер жеткіліксіз — {counts['недостаточно данных']}; «Ұсыныс» мәртебесі бар жолдар — {counts['рекомендация']}. Нәтижелерді маман тексеруі тиіс. Ресми сараптама емес."
     else:
-        summary = f"По таблице предварительной проверки: несоответствия — {counts['не соответствует']}; соответствия — {counts['соответствует']}; недостаточно данных — {counts['недостаточно данных']}; рекомендации — {counts['рекомендация']}. Вывод относится только к оценённым параметрам. Требуется проверка специалистом. Не является официальной экспертизой."
+        summary = f"По таблице предварительной проверки: несоответствия — {counts['не соответствует']}; соответствия — {counts['соответствует']}; недостаточно данных — {counts['недостаточно данных']}; строки со статусом «Рекомендация» — {counts['рекомендация']}. Вывод относится только к оценённым параметрам. Требуется проверка специалистом. Не является официальной экспертизой."
     return result.rstrip() + '\n\n### ' + ('Жалпы қорытынды' if kk else 'Итоговый вывод') + '\n\n' + summary
 
 
