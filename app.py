@@ -115,6 +115,8 @@ sync_history()
 
 TRANSLATIONS.update({'Не удалось сформировать PDF. TXT-отчёт остаётся доступным.': 'PDF есебін жасау мүмкін болмады. TXT есебін жүктеуге болады.'})
 
+TRANSLATIONS['Строки со статусом «Рекомендация»'] = '«Ұсыныс» мәртебесі бар жолдар'
+
 def make_pdf(result, kind, details="", sources="", date=""):
     import re
     from io import BytesIO
@@ -151,7 +153,15 @@ def make_pdf(result, kind, details="", sources="", date=""):
     cell = ParagraphStyle('cell', parent=body, fontSize=8, leading=11, spaceAfter=0)
     white = ParagraphStyle('white', parent=cell, textColor=colors.white)
     def para(value, style=body):
-        value = re.sub(r'\*\*|__|`', '', str(value))
+        value = str(value)
+        value = re.sub(r'\\(?:varnothing|emptyset|diameter|phi)\b', 'Ø', value)
+        value = re.sub(r'\\(?:text|mathrm|operatorname)\{([^{}]*)\}', r'\1', value)
+        value = re.sub(r'\^\{?2\}?', '²', value)
+        value = re.sub(r'\^\{?3\}?', '³', value)
+        value = value.replace('\\times', '×').replace('\\leq', '≤').replace('\\geq', '≥').replace('\\,', ' ')
+        value = re.sub(r'\$([^$\n]+)\$', r'\1', value)
+        value = re.sub(r'\*\*|__|`', '', value)
+        value = re.sub(r'(?<!\w)\*([^*\n]+)\*(?!\w)', r'\1', value)
         value = value.replace('🟢', '').replace('🔴', '').replace('🟡', '').replace('🔵', '')
         return Paragraph(escape(value).replace('\n', '<br/>'), style)
     story = [para(tr('Отчёт: ') + tr(kind), heading), para(date or datetime.now(timezone.utc).strftime('%d.%m.%Y %H:%M UTC')),
@@ -163,7 +173,7 @@ def make_pdf(result, kind, details="", sources="", date=""):
         categories = [('соответствует', 'Соответствуют', '#22C55E'),
                       ('не соответствует', 'Несоответствия', '#EF4444'),
                       ('недостаточно данных', 'Недостаточно данных', '#EAB308'),
-                      ('рекомендация', 'Рекомендации', '#3B82F6')]
+                      ('рекомендация', 'Строки со статусом «Рекомендация»', '#3B82F6')]
         drawing = Drawing(145, 145)
         angle = 90
         for key, label, color in categories:
@@ -185,12 +195,6 @@ def make_pdf(result, kind, details="", sources="", date=""):
         story.append(KeepTogether([para(tr('Строк с распознанным статусом') + ': ' + str(total)), panel, para(tr('Доли рассчитаны по распознанным строкам таблицы ИИ, а не по всем требованиям к зданию. Это не оценка безопасности или официального соответствия проекта.'))]))
     else:
         story.append(para(tr('Статистика недоступна: не найдена таблица с распознаваемыми статусами.')))
-    if details:
-        story.append(para(tr('Исходные данные'), heading))
-        preview = details.strip()[:1800]
-        story.extend(para(line) for line in preview.splitlines() if line.strip())
-        if len(details.strip()) > len(preview):
-            story.append(para(tr('Исходные данные сокращены. Полный текст доступен в исходном проекте.')))
     def add_text(text):
         lines = text.splitlines()
         i = 0
@@ -199,15 +203,17 @@ def make_pdf(result, kind, details="", sources="", date=""):
             if line.startswith('|') and line.count('|') >= 2:
                 rows = []
                 while i < len(lines) and lines[i].strip().startswith('|'):
-                    parts = [x.strip() for x in re.split(r'(?<!\\)\|', lines[i].strip().strip('|'))]
+                    parts = [x.strip() for x in re.split(r'(?<!\\)\|', lines[i].strip()[1:-1] if lines[i].strip().endswith('|') else lines[i].strip()[1:])]
                     if not all(re.fullmatch(r'[:\-\s]+', x) for x in parts):
                         rows.append(parts)
                     i += 1
-                if rows and len(rows[0]) == 4 and all(len(r)==4 for r in rows):
+                if rows and 2 <= len(rows[0]) <= 6 and all(len(r)==len(rows[0]) for r in rows):
                     data = [[para(x, white if j==0 else cell) for x in row] for j,row in enumerate(rows)]
-                    table = LongTable(data, colWidths=[100,75,215,115], repeatRows=1, splitInRow=1)
+                    is_check = rows[0][-1].strip().casefold() in ('статус', 'мәртебе') and len(rows[0]) == 4 and any(normalize_status(re.sub(r'[🟢🔴🟡🔵*`_\ufe0f]', '', r[-1]).strip().casefold()).startswith(('соответствует','не соответствует','недостаточно данных','рекомендация')) for r in rows[1:])
+                    widths = [100,75,215,115] if is_check else [105,145,155,100] if len(rows[0]) == 4 else [505/len(rows[0])]*len(rows[0])
+                    table = LongTable(data, colWidths=widths, repeatRows=1, splitInRow=1)
                     commands = [('BACKGROUND',(0,0),(-1,0),purple),('VALIGN',(0,0),(-1,-1),'TOP'),('GRID',(0,0),(-1,-1),0.4,colors.HexColor('#DDD6FE')),('TOPPADDING',(0,0),(-1,-1),7),('BOTTOMPADDING',(0,0),(-1,-1),7)]
-                    for j,row in enumerate(rows[1:],1):
+                    for j,row in enumerate(rows[1:],1) if is_check else []:
                         status=normalize_status(re.sub(r"[🟢🔴🟡🔵*`_\ufe0f]", "", row[-1]).strip().casefold())
                         color = '#FDE8E8' if 'не соответствует' in status else '#FFF2C7' if 'недостаточно' in status else '#DDF5E6' if 'соответствует' in status else '#E4EFFF' if 'рекомендация' in status else '#F3F0FA'
                         commands.append(('BACKGROUND',(-1,j),(-1,j),colors.HexColor(color)))
@@ -216,11 +222,19 @@ def make_pdf(result, kind, details="", sources="", date=""):
                 else:
                     story.extend(para(' | '.join(r)) for r in rows)
                 continue
-            if line.startswith('#'):
+            if re.fullmatch(r'\*{1,2}[^*]+\*{1,2}:?', line):
+                story.append(para(line, heading))
+            elif line.startswith('#'):
                 story.append(para(line.lstrip('# '), heading))
             elif line and line != '---':
                 story.append(para(line))
             i += 1
+    if details:
+        story.append(para(tr('Исходные данные'), heading))
+        preview = details.strip()
+        add_text(preview)
+        if len(details.strip()) > len(preview):
+            story.append(para(tr('Исходные данные сокращены. Полный текст доступен в исходном проекте.')))
     add_text(localize_report(result))
     if sources:
         story.append(para(tr('Источники поиска'), heading))
