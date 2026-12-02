@@ -1364,10 +1364,43 @@ elif menu == "🧮 Калькуляторы":
     import math
     st.header(tr("🧮 Архитектурные калькуляторы"))
     st.caption(tr("Учебные геометрические расчёты без Gemini API. Не являются проверкой нормативов."))
-    kind = st.selectbox(tr("Выберите калькулятор"), ["Пандус", "Лестница", "Масштаб чертежа", "Площадь помещения", "Объём помещения", "Уклон кровли", "Площадь стен"], format_func=tr)
+    from html import escape
+    kk = st.session_state.get("ui_language") == "kk"
+    tools = [
+        ("Пандус", "Уклон и длина", "Еңіс және ұзындық", 'M15 70 L90 22 L125 40 L50 86 Z M50 86 H125 V40 M90 22 V64'),
+        ("Лестница", "Ступени и высота", "Басқыштар және биіктік", 'M15 80 H35 V65 H55 V50 H75 V35 H95 V20 H125 V80 Z'),
+        ("Масштаб чертежа", "Перевод размеров", "Өлшемдерді түрлендіру", 'M15 25 H125 V70 H15 Z M25 25 V42 M40 25 V35 M55 25 V42 M70 25 V35 M85 25 V42 M100 25 V35 M115 25 V42'),
+        ("Площадь помещения", "Расчёт м²", "Ауданды есептеу", 'M25 15 H115 V80 H25 Z M70 15 V48 H115 M25 48 H48 M65 80 V60'),
+        ("Объём помещения", "Расчёт м³", "Көлемді есептеу", 'M70 8 L120 32 V68 L70 92 L20 68 V32 Z M20 32 L70 56 L120 32 M70 56 V92'),
+        ("Уклон кровли", "Угол и высота", "Бұрыш және биіктік", 'M15 58 L70 15 L125 58 L70 85 Z M15 58 V75 L70 96 L125 75 V58 M70 15 V85'),
+        ("Площадь стен", "Площадь поверхностей", "Беттер ауданы", 'M20 20 H120 V82 H20 Z M35 45 H60 V82 M78 35 H105 V58 H78 Z'),
+    ]
+    st.session_state.setdefault("calc_selected", "Пандус")
+    st.markdown("""<style>
+    [class*="st-key-calc_card_"] {background:linear-gradient(145deg,#211b34,#151827);border:1px solid #493862;border-radius:16px;padding:12px;}
+    [class*="st-key-calc_card_"]:hover {border-color:#a78bfa;}
+    [class*="st-key-calc_card_"] button {min-height:42px;width:100%;}
+    </style>""", unsafe_allow_html=True)
+    st.caption(tr("Выберите калькулятор"))
+    for offset in (0, 3, 6):
+        cols = st.columns(3)
+        for j, (name, ru, kz, path) in enumerate(tools[offset:offset+3]):
+            with cols[j]:
+                with st.container(key=f"calc_card_{offset+j}"):
+                    selected = st.session_state["calc_selected"] == name
+                    color = "#d9c5ff" if selected else "#aa8cf0"
+                    st.markdown(f'''<div style="text-align:center"><svg viewBox="0 0 140 100" width="100%" style="max-height:85px" aria-hidden="true"><defs><pattern id="cg{offset+j}" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0V14" fill="none" stroke="#39304d" stroke-width=".6"/></pattern></defs><rect width="140" height="100" fill="url(#cg{offset+j})"/><path d="{path}" fill="#7854b5" fill-opacity=".17" stroke="{color}" stroke-width="1.8" stroke-linejoin="round"/></svg><div style="color:#b8a9ce;font-size:.8rem">{escape(kz if kk else ru)}</div></div>''', unsafe_allow_html=True)
+                    st.button(tr(name), key=f"calc_pick_{offset+j}", type="primary" if selected else "secondary", use_container_width=True, on_click=lambda value=name: st.session_state.update(calc_selected=value))
+    kind = st.session_state["calc_selected"]
+    st.divider()
+    st.subheader(tr(kind))
+    formulas = {"Пандус":"i = 100h/L;  s = √(L² + h²)", "Лестница":"n = ⌈H/h₀⌉;  h = H/n;  L = (n−1)b", "Масштаб чертежа":"1:N · x/N ↔ x×N", "Площадь помещения":"S = L × W", "Объём помещения":"V = L × W × H", "Уклон кровли":"i = 100h/L;  α = arctan(h/L)", "Площадь стен":"S = 2(L + W)H − S₀"}
+    st.caption(formulas[kind])
+    inputs, preview = st.columns([1, 1.4], gap="large")
+
 
     def positive(label, default, unit_step=0.1):
-        return st.number_input(label, min_value=0.01, value=float(default), step=float(unit_step), format="%.2f")
+        return inputs.number_input(label, min_value=0.01, value=float(default), step=float(unit_step), format="%.2f")
 
     def diagram(points, labels, closed=False, dimensions=(), angle=None, extra=()):
         from io import BytesIO
@@ -1402,19 +1435,19 @@ elif menu == "🧮 Калькуляторы":
         buf = BytesIO()
         fig.savefig(buf, format="png", dpi=180, bbox_inches="tight", pad_inches=.35, facecolor=fig.get_facecolor())
         data = buf.getvalue()
-        st.image(data, use_container_width=True)
-        st.download_button("Скачать схему PNG" if st.session_state.get("ui_language") != "kk" else "Сызбаны PNG жүктеу", data, file_name="SixSeven_scheme.png", mime="image/png")
-        st.caption("Пропорциональная учебная схема, без фиксированного масштаба печати." if st.session_state.get("ui_language") != "kk" else "Пропорционалды оқу сызбасы, баспа масштабы бекітілмеген.")
+        preview.image(data, use_container_width=True)
+        preview.download_button("Скачать схему PNG" if st.session_state.get("ui_language") != "kk" else "Сызбаны PNG жүктеу", data, file_name="SixSeven_scheme.png", mime="image/png", on_click="ignore")
+        preview.caption("Пропорциональная учебная схема, без фиксированного масштаба печати." if st.session_state.get("ui_language") != "kk" else "Пропорционалды оқу сызбасы, баспа масштабы бекітілмеген.")
 
     if kind == "Пандус":
         h = positive(tr("Перепад высот, м"), 0.5)
-        mode = st.radio(tr("Исходные данные"), ["Горизонтальная длина", "Заданный уклон"], format_func=tr)
+        mode = inputs.radio(tr("Исходные данные"), ["Горизонтальная длина", "Заданный уклон"], format_func=tr)
         if mode == "Горизонтальная длина":
             run = positive(tr("Горизонтальная длина, м"), 10)
         else:
             slope = positive(tr("Заданный уклон, %"), 5)
             run = h * 100 / slope
-        a,b,c = st.columns(3)
+        a,b,c = preview.columns(3)
         a.metric(tr("Уклон"), f"{100*h/run:.2f}%")
         b.metric(tr("Горизонтальная длина"), f"{run:.2f} м")
         c.metric(tr("Наклонная длина"), f"{math.hypot(h,run):.2f} м")
@@ -1426,11 +1459,11 @@ elif menu == "🧮 Калькуляторы":
         target = positive(tr("Желаемая высота подступенка, мм"), 150, 5)
         tread = positive(tr("Ширина проступи, мм"), 300, 10)
         n = max(1, math.ceil(h/target))
-        a,b,c = st.columns(3)
+        a,b,c = preview.columns(3)
         a.metric(tr("Подступенков"), n)
         b.metric(tr("Высота подступенка"), f"{h/n:.1f} мм")
         c.metric(tr("Проекция одного марша"), f"{(n-1)*tread:.0f} мм")
-        st.write(f"2h + b = {2*h/n+tread:.1f} мм")
+        preview.write(f"2h + b = {2*h/n+tread:.1f} мм")
         if n <= 200:
             pts = [(0,0)]
             for i in range(n):
@@ -1444,24 +1477,25 @@ elif menu == "🧮 Калькуляторы":
                 dims.append(((0,0),(run,0),(0,-d),f"L = {run:.0f} mm"))
             diagram(pts, [(run*.5,h,f"n = {n} · h = {h/n:.1f} mm · b = {tread:.0f} mm")], dimensions=dims)
         else:
-            st.info("Схема не строится при числе подступенков более 200." if st.session_state.get("ui_language") != "kk" else "200-ден артық басқыш үшін сызба жасалмайды.")
+            preview.info("Схема не строится при числе подступенков более 200." if st.session_state.get("ui_language") != "kk" else "200-ден артық басқыш үшін сызба жасалмайды.")
         st.caption(tr("Условная геометрия прямого марша: верхний этаж заменяет последнюю проступь. Площадки и нормативные ограничения не учтены."))
     elif kind == "Масштаб чертежа":
-        scale = st.number_input(tr("Знаменатель масштаба 1:N"), min_value=1, value=100, step=1)
-        mode = st.radio(tr("Направление перевода"), ["Реальность → чертёж", "Чертёж → реальность"], format_func=tr)
+        scale = inputs.number_input(tr("Знаменатель масштаба 1:N"), min_value=1, value=100, step=1)
+        mode = inputs.radio(tr("Направление перевода"), ["Реальность → чертёж", "Чертёж → реальность"], format_func=tr)
         x = positive(tr("Исходный размер, мм"), 6000 if mode == "Реальность → чертёж" else 60, 1)
         result = x/scale if mode == "Реальность → чертёж" else x*scale
-        st.metric(tr("Результат"), f"{result:.2f} мм")
+        preview.metric(tr("Результат"), f"{result:.2f} мм")
+        diagram([(0,0),(10,0)], [(5,0,f"1:{scale} · {x:.2f} → {result:.2f} mm")], extra=[((i,0),(i,.35 if i%5 else .7)) for i in range(11)])
     elif kind in ("Площадь помещения", "Объём помещения"):
         l = positive(tr("Длина, м"), 5)
         w = positive(tr("Ширина, м"), 4)
-        st.metric(tr("Площадь прямоугольного помещения"), f"{l*w:.2f} м²")
+        preview.metric(tr("Площадь прямоугольного помещения"), f"{l*w:.2f} м²")
         d = max(l,w)*.12
         if kind == "Площадь помещения":
             diagram([(0,0),(l,0),(l,w),(0,w),(0,0)], [(l/2,w/2,f"S = {l*w:.2f} m²")], True, [((0,0),(l,0),(0,-d),f"{l:.2f} m"),((l,0),(l,w),(d,0),f"{w:.2f} m")])
         else:
             h = positive(tr("Высота, м"), 3)
-            st.metric(tr("Объём"), f"{l*w*h:.2f} м³")
+            preview.metric(tr("Объём"), f"{l*w*h:.2f} м³")
             def iso(x,y,z):
                 return ((x-y)*math.sqrt(3)/2,(x+y)/2+z)
             A,B,C,D = [iso(x,y,0) for x,y in [(0,0),(l,0),(l,w),(0,w)]]
@@ -1469,17 +1503,17 @@ elif menu == "🧮 Калькуляторы":
             d = max(l,w,h)*.12
             diagram([A,B,C,D,A,E,F,G,H,E], [(0,(l+w)/2+h+d,f"V = {l*w*h:.2f} m³")], dimensions=[(A,B,(0,-d),f"{l:.2f} m"),(A,D,(0,-d),f"{w:.2f} m"),(B,F,(d,0),f"{h:.2f} m")], extra=[(B,F),(C,G),(D,H)])
     elif kind == "Уклон кровли":
-        mode = st.radio(tr("Исходные данные"), ["Перепад и горизонтальная длина", "Угол", "Проценты"], format_func=tr)
+        mode = inputs.radio(tr("Исходные данные"), ["Перепад и горизонтальная длина", "Угол", "Проценты"], format_func=tr)
         if mode == "Перепад и горизонтальная длина":
-            h = st.number_input(tr("Перепад высот, м"), min_value=0.0, value=1.0)
+            h = inputs.number_input(tr("Перепад высот, м"), min_value=0.0, value=1.0)
             run = positive(tr("Горизонтальная длина ската, м"), 5)
             ratio = h/run
         elif mode == "Угол":
-            angle = st.number_input(tr("Угол, градусы"), min_value=0.0, max_value=89.9, value=30.0)
+            angle = inputs.number_input(tr("Угол, градусы"), min_value=0.0, max_value=89.9, value=30.0)
             ratio = math.tan(math.radians(angle))
         else:
-            ratio = st.number_input(tr("Уклон, %"), min_value=0.0, value=20.0)/100
-        a,b = st.columns(2)
+            ratio = inputs.number_input(tr("Уклон, %"), min_value=0.0, value=20.0)/100
+        a,b = preview.columns(2)
         a.metric(tr("Угол"), f"{math.degrees(math.atan(ratio)):.2f}°")
         b.metric(tr("Уклон"), f"{ratio*100:.2f}%")
         base = run if mode == "Перепад и горизонтальная длина" else 1.0
@@ -1495,14 +1529,16 @@ elif menu == "🧮 Калькуляторы":
         l = positive(tr("Длина помещения, м"), 5)
         w = positive(tr("Ширина помещения, м"), 4)
         h = positive(tr("Высота стен, м"), 3)
-        openings = st.number_input(tr("Суммарная площадь окон и дверей, м²"), min_value=0.0, value=4.0)
+        openings = inputs.number_input(tr("Суммарная площадь окон и дверей, м²"), min_value=0.0, value=4.0)
         gross = 2*(l+w)*h
-        st.metric(tr("Площадь стен до вычета"), f"{gross:.2f} м²")
+        preview.metric(tr("Площадь стен до вычета"), f"{gross:.2f} м²")
         if openings > gross:
-            st.error(tr("Площадь проёмов превышает площадь стен."))
+            preview.error(tr("Площадь проёмов превышает площадь стен."))
         else:
-            st.metric(tr("Площадь стен без проёмов"), f"{gross-openings:.2f} м²")
-        st.caption("Одна внутренняя поверхность четырёх стен прямоугольного помещения.")
+            preview.metric(tr("Площадь стен без проёмов"), f"{gross-openings:.2f} м²")
+        diagram([(0,0),(2*(l+w),0),(2*(l+w),h),(0,h),(0,0)], [(l+w,h/2,f"S = {gross:.2f} m²")], True, extra=[((x,0),(x,h)) for x in (l,l+w,2*l+w)])
+        preview.caption("Развёртка стен без изображения проёмов." if not kk else "Ойықтар көрсетілмеген қабырға жаймасы.")
+        st.caption("Одна внутренняя поверхность четырёх стен прямоугольного помещения." if not kk else "Тікбұрышты бөлменің төрт қабырғасының ішкі беті.")
     st.divider()
     st.caption(tr("SixSeven AI — учебный инструмент. Не заменяет профессиональную экспертизу."))
     st.stop()
