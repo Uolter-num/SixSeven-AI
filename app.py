@@ -805,14 +805,57 @@ st.markdown("""
     .logo67 { font-size: 76px; }
     .hero-title { font-size: 30px; }
 }
+
+/* Architecture City sidebar: native radio controls, styled as navigation cards. */
+[data-testid="stSidebar"] {
+    background: linear-gradient(165deg, #21182f 0%, #151322 55%, #100e1b 100%);
+    border-right: 1px solid #49365f;
+    color: #f1eaff;
+}
+[data-testid="stSidebar"] [data-testid="stSidebarContent"] { color: #f1eaff; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color: #e9dff8; }
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p { color: #bba9d4; }
+[data-testid="stSidebar"] hr { border-color: #49365f; margin: 8px 0; }
+[data-testid="stSidebar"] [role="radiogroup"] { gap: 5px; }
+[data-testid="stSidebar"] [role="radiogroup"] > label {
+    position: relative; padding: 9px 12px; margin: 0;
+    border: 1px solid #392c4d; border-radius: 10px;
+    background: #211b30; color: #f1eaff;
+    cursor: pointer; transition: background .18s, border-color .18s, box-shadow .18s;
+    min-height: 39px;
+}
+[data-testid="stSidebar"] [role="radiogroup"] > label:hover {
+    background: #38264f; border-color: #9470cb;
+}
+[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) {
+    background: linear-gradient(110deg, #573a80, #38264f);
+    border-color: #a582e5; box-shadow: inset 3px 0 #c6a6ff;
+}
+[data-testid="stSidebar"] [role="radiogroup"] > label:focus-within {
+    outline: 2px solid #d3b9ff; outline-offset: 2px;
+}
+/* Hide only the decorative radio circle; keep native input and keyboard behavior. */
+[data-testid="stSidebar"] [role="radiogroup"] > label > div:first-child:has(+ div) {
+    position: absolute; opacity: 0; pointer-events: none;
+}
+[data-testid="stSidebar"] [role="radiogroup"] > label [data-testid="stMarkdownContainer"] p {
+    color: #f1eaff; font-size: 14px; line-height: 1.35;
+}
+[data-testid="stSidebar"] [data-testid="stExpander"] details {
+    border: 1px solid #49365f; border-radius: 12px; background: #211b30;
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-testid="stSidebar"] [role="radiogroup"] > label { transition: none; }
+}
+
 </style>
 """, unsafe_allow_html=True)
 
 
 with st.sidebar:
     st.markdown("""
-    <div style="text-align:center; padding:15px;">
-        <div style="font-size:65px; font-weight:900;
+    <div style="text-align:center; padding:4px 8px 8px;">
+        <div style="font-size:54px; font-weight:900;
         color:#C4B5FD; text-shadow:0 0 20px #8B5CF6;">
             67
         </div>
