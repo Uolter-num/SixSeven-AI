@@ -816,36 +816,37 @@ st.markdown("""
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color: #e9dff8; }
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p { color: #bba9d4; }
 [data-testid="stSidebar"] hr { border-color: #49365f; margin: 8px 0; }
-[data-testid="stSidebar"] [role="radiogroup"] { gap: 5px; }
-[data-testid="stSidebar"] [role="radiogroup"] > label {
-    position: relative; padding: 9px 12px; margin: 0;
-    border: 1px solid #392c4d; border-radius: 10px;
+/* Native navigation buttons; no dependence on radio DOM structure. */
+[data-testid="stMainBlockContainer"], .main .block-container {
+    padding-top: 3.4rem !important;
+    padding-bottom: 1.5rem !important;
+}
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] { padding-top: 1rem; }
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: .35rem; }
+[data-testid="stSidebar"] [data-testid="stButton"] button {
+    width: 100%; justify-content: flex-start; text-align: left;
+    min-height: 38px; padding: 7px 12px;
+    border-radius: 10px; border: 1px solid #49365f;
     background: #211b30; color: #f1eaff;
-    cursor: pointer; transition: background .18s, border-color .18s, box-shadow .18s;
-    min-height: 39px;
+    transition: background .18s, border-color .18s;
 }
-[data-testid="stSidebar"] [role="radiogroup"] > label:hover {
-    background: #38264f; border-color: #9470cb;
+[data-testid="stSidebar"] [data-testid="stButton"] button p { font-size: 14px; }
+[data-testid="stSidebar"] [data-testid="stButton"] button:hover {
+    background: #38264f; border-color: #9470cb; color: white;
 }
-[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) {
+[data-testid="stSidebar"] [data-testid="stButton"] button[kind="primary"],
+[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] {
     background: linear-gradient(110deg, #573a80, #38264f);
     border-color: #a582e5; box-shadow: inset 3px 0 #c6a6ff;
 }
-[data-testid="stSidebar"] [role="radiogroup"] > label:focus-within {
+[data-testid="stSidebar"] [data-testid="stButton"] button:focus-visible {
     outline: 2px solid #d3b9ff; outline-offset: 2px;
-}
-/* Hide only the decorative radio circle; keep native input and keyboard behavior. */
-[data-testid="stSidebar"] [role="radiogroup"] > label > div:first-child:has(+ div) {
-    position: absolute; opacity: 0; pointer-events: none;
-}
-[data-testid="stSidebar"] [role="radiogroup"] > label [data-testid="stMarkdownContainer"] p {
-    color: #f1eaff; font-size: 14px; line-height: 1.35;
 }
 [data-testid="stSidebar"] [data-testid="stExpander"] details {
     border: 1px solid #49365f; border-radius: 12px; background: #211b30;
 }
 @media (prefers-reduced-motion: reduce) {
-    [data-testid="stSidebar"] [role="radiogroup"] > label { transition: none; }
+    [data-testid="stSidebar"] [data-testid="stButton"] button { transition: none; }
 }
 
 </style>
@@ -880,22 +881,17 @@ with st.sidebar:
         st.session_state["main_navigation"] = pending_city
     if "main_navigation" not in st.session_state:
         st.session_state["main_navigation"] = st.session_state["saved_navigation"]
-    menu = st.radio(
-        "Навигация / Навигация",
-        [
-            "🏠 Главная",
-            "📋 Проверка проекта",
-            "📐 Анализ чертежей",
-            "💬 ИИ-консультант",
-            "🧮 Калькуляторы",
-            "📚 Библиотека норм",
-            "🕒 История проверок",
-            "🔄 Сравнение проектов"
-        ], format_func=tr,
-        index=None,
-        label_visibility="collapsed", key="main_navigation",
-        on_change=lambda: st.session_state.update(saved_navigation=st.session_state["main_navigation"])
-    )
+    menu = st.session_state["saved_navigation"]
+    if menu not in navigation_options:
+        menu = navigation_options[0]
+    for i, destination in enumerate(navigation_options):
+        st.button(
+            tr(destination), key=f"sidebar_nav_{i}",
+            type="primary" if menu == destination else "secondary",
+            use_container_width=True,
+            on_click=lambda target=destination: st.session_state.update(
+                saved_navigation=target, main_navigation=target),
+        )
 
     st.divider()
 
