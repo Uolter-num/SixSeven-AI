@@ -818,7 +818,7 @@ st.markdown("""
 [data-testid="stSidebar"] hr { border-color: #49365f; margin: 8px 0; }
 /* Native navigation buttons; no dependence on radio DOM structure. */
 [data-testid="stMainBlockContainer"], .main .block-container {
-    padding-top: 3.4rem !important;
+    padding-top: 1.8rem !important;
     padding-bottom: 1.5rem !important;
 }
 [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] { padding-top: 1rem; }
@@ -1355,6 +1355,27 @@ elif menu != "📋 Проверка проекта":
     st.stop()
 
 
+
+# Project workspace: presentation only; existing widgets and validation remain unchanged.
+kk_workspace = st.session_state.get("ui_language") == "kk"
+workspace_title = "Жобаны тексеру" if kk_workspace else "Проверка проекта"
+workspace_subtitle = ("Жоба параметрлерін енгізіңіз немесе PDF жүктеңіз. ЖИ қосылған ҚР құрылыс нормалары бойынша алдын ала талдау жасайды." if kk_workspace else "Введите параметры проекта или загрузите PDF. ИИ выполнит предварительный анализ по подключённым строительным нормам РК.")
+workspace_steps = ("01 · Бастапқы деректер", "02 · ЖИ талдауы", "03 · Есеп") if kk_workspace else ("01 · Исходные данные", "02 · Анализ ИИ", "03 · Отчёт")
+st.markdown(f"""
+<style>
+.project-hero {{ background: linear-gradient(120deg,#29203e,#171525); border:1px solid #55406f; border-radius:18px; padding:22px 26px; margin-bottom:8px; }}
+.project-hero h1 {{font-size:30px; margin:4px 0 8px; padding:0; color:#f4edff;}}
+.project-hero p {{color:#c9bbdf; margin:0;}}
+.project-kicker {{color:#b99af4; font-size:11px; letter-spacing:3px;}}
+.project-steps {{display:flex; flex-wrap:wrap; gap:8px; margin-top:18px;}}
+.project-steps span {{flex:1 1 140px; padding:9px 12px; border:1px solid #55406f; border-radius:9px; color:#e6d8ff; background:#211a31; font-size:13px;}}
+[data-testid="stMain"] [data-testid="stFileUploaderDropzone"] {{border:1px dashed #8766b5; border-radius:14px; background:#201a30;}}
+[data-testid="stMain"] [data-testid="stTextArea"] textarea {{background:#191729; color:#f4edff;}}
+[data-testid="stMain"] [data-testid="stMetric"] {{background:#211b30; border:1px solid #49365f; border-radius:12px; padding:14px;}}
+</style>
+<div class="project-hero"><div class="project-kicker">SIXSEVEN AI · PROJECT WORKSPACE</div><h1>{workspace_title}</h1><p>{workspace_subtitle}</p><div class="project-steps">{''.join(f'<span>{step}</span>' for step in workspace_steps)}</div></div>
+""", unsafe_allow_html=True)
+
 description = st.text_area(
     tr("Введите описание проекта"),
     height=180,
@@ -1375,7 +1396,7 @@ consent = st.checkbox(
     tr("Разрешаю отправку учебного текста в Gemini")
 )
 
-if st.button(tr("Проверить проект"), type="primary"):
+if st.button(tr("Проверить проект"), type="primary", use_container_width=True):
     st.session_state.pop("result", None)
     project = description.strip()
 
