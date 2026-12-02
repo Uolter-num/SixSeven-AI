@@ -831,6 +831,10 @@ with st.sidebar:
 
     navigation_options = ["🏠 Главная", "📋 Проверка проекта", "📐 Анализ чертежей", "💬 ИИ-консультант", "🧮 Калькуляторы", "📚 Библиотека норм", "🕒 История проверок", "🔄 Сравнение проектов"]
     st.session_state.setdefault("saved_navigation", navigation_options[0])
+    pending_city = st.session_state.pop("city_pending_navigation", None)
+    if pending_city in navigation_options:
+        st.session_state["saved_navigation"] = pending_city
+        st.session_state["main_navigation"] = pending_city
     if "main_navigation" not in st.session_state:
         st.session_state["main_navigation"] = st.session_state["saved_navigation"]
     menu = st.radio(
@@ -890,49 +894,20 @@ def navigate_home(destination):
 
 
 if menu == "🏠 Главная":
-    st.markdown("""<div class="hero67">
-    <div class="logo67">
-        <span class="six">6</span><span class="seven">7</span>
-    </div>
-    <div class="hero-title">SixSeven AI</div>
-    <div class="hero-text">
-        Проектируй. Проверяй. Улучшай.
-    </div>
-    <div class="hero-text">
-        ИИ-ассистент по строительным нормам Казахстана
-    </div>
-    <div class="version67">
-        ARCHITECTURE INTELLIGENCE · 2.0
-    </div>
-</div>
-""".replace("Проектируй. Проверяй. Улучшай.", tr("Проектируй. Проверяй. Улучшай.")).replace("ИИ-ассистент по строительным нормам Казахстана", tr("ИИ-ассистент по строительным нормам Казахстана")), unsafe_allow_html=True)
-
-    col1, col2, col3 = st.columns(3)
-    col1.metric(tr("Нормативных документов"), len(documents))
-    col2.metric(tr("Рабочих инструментов"), 7)
-    col3.metric(tr("Языка интерфейса"), 2)
-    st.caption(f"{tr('Нормативных страниц')}: {total_pages} · Google Gemini")
-    st.subheader(tr("Рабочее пространство"))
-    tools = [
-        ("📋 Проверка проекта", "Поиск возможных нарушений строительных норм."),
-        ("📐 Анализ чертежей", "Анализ архитектурной документации."),
-        ("💬 ИИ-консультант", "Ответы на вопросы по строительным нормам."),
-        ("🧮 Калькуляторы", "Архитектурные расчёты и размеры."),
-        ("📚 Библиотека норм", "Поиск информации в нормативных документах."),
-        ("🕒 История проверок", "Просмотр предыдущих результатов анализа."),
-        ("🔄 Сравнение проектов", "Сравнение результатов до и после исправлений."),
-    ]
-    for i in range(0, len(tools), 2):
-        columns = st.columns(2)
-        for j, (destination, description) in enumerate(tools[i:i+2]):
-            with columns[j]:
-                with st.container(border=True):
-                    st.subheader(tr(destination))
-                    st.caption(tr(description))
-                    st.button(tr("Перейти →"), key=f"home_tool_{i+j}",
-                              use_container_width=True, on_click=navigate_home,
-                              args=(destination,))
-    st.divider()
+    city_path = Path(__file__).parent / "city_component"
+    if (city_path / "index.html").is_file():
+        city_component = components.declare_component("sixseven_city", path=str(city_path))
+        selected = city_component(
+            lang=st.session_state["ui_language"], documents=len(documents),
+            pages=total_pages, default=None,
+            key=f"sixseven_city_{st.session_state.get('city_visit', 0)}",
+        )
+        if isinstance(selected, str) and selected in navigation_options[1:]:
+            st.session_state["city_pending_navigation"] = selected
+            st.session_state["city_visit"] = st.session_state.get("city_visit", 0) + 1
+            st.rerun()
+    else:
+        st.warning("Architecture City: city_component/index.html not found.")
     st.caption(tr("SixSeven AI — учебный инструмент. Не заменяет профессиональную экспертизу."))
     st.caption(tr("Команда SixSeven | Ажиоз 25-13"))
     st.stop()
