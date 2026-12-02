@@ -1089,57 +1089,73 @@ if menu == "🏠 Главная":
     st.stop()
 
 elif menu == "📚 Библиотека норм":
-    st.header(tr("📚 Библиотека строительных норм"))
-    st.caption(tr("Учебная база. Актуальность редакций необходимо проверять отдельно."))
+    kk_lib = st.session_state.get("ui_language") == "kk"
+    def lt(ru, kk):
+        return kk if kk_lib else ru
+
+    st.markdown(f"""<div style="background:linear-gradient(120deg,#29203e,#171525);border:1px solid #55406f;border-radius:18px;padding:24px;margin-bottom:12px"><div style="color:#b99af4;letter-spacing:3px;font-size:11px">SIXSEVEN AI · KNOWLEDGE LIBRARY</div><h1 style="color:#f4edff;font-size:30px;margin:8px 0">{tr('📚 Библиотека строительных норм')}</h1><p style="color:#c9bbdf">{tr('Учебная база. Актуальность редакций необходимо проверять отдельно.')}</p></div>""", unsafe_allow_html=True)
     a, b = st.columns(2)
     a.metric(tr("Документов"), len(documents))
     b.metric(tr("Страниц PDF"), total_pages)
     catalog, search = st.tabs([tr("Каталог документов"), tr("Поиск по содержимому")])
-
     with catalog:
         query = st.text_input(tr("Название или номер документа"), key="library_query")
         matches = [d for d in documents if query.strip().casefold() in d["name"].casefold()]
         if not matches:
-            st.info("Документы не найдены.")
-        for d in matches:
+            st.info(lt("Документы не найдены.", "Құжаттар табылмады."))
+        cols = st.columns(2)
+        for i, d in enumerate(matches):
             path = Path(d["path"])
-            with st.container(border=True):
-                st.subheader("📄 " + d["name"])
-                st.caption(f"{tr('Страниц:')} {d['pages']}")
-                st.download_button(tr("Скачать PDF"), data=path.read_bytes(),
-                                   file_name=path.name, mime="application/pdf",
-                                   key="download_" + str(path))
+            with cols[i % 2]:
+                with st.container(border=True):
+                    st.caption(f"PDF · {i+1:02d}")
+                    st.subheader("📄 " + d["name"])
+                    st.caption(f"{tr('Страниц:')} {d['pages']}")
+                    st.download_button(tr("Скачать PDF"), data=path.read_bytes(), file_name=path.name, mime="application/pdf", key="download_" + str(path), use_container_width=True)
         if matches:
-            selected = st.selectbox(tr("Документ для просмотра"), range(len(matches)),
-                                    format_func=lambda i: matches[i]["name"])
+            st.divider()
+            selected = st.selectbox(tr("Документ для просмотра"), range(len(matches)), format_func=lambda i: matches[i]["name"])
             d = matches[selected]
-            number = st.number_input(tr("Страница PDF"), min_value=1,
-                                     max_value=d["pages"], value=1, step=1,
-                                     key="preview_" + d["path"])
+            number = st.number_input(tr("Страница PDF"), min_value=1, max_value=d["pages"], value=1, step=1, key="preview_" + d["path"])
             with pymupdf.open(d["path"]) as pdf:
                 page = pdf[int(number)-1]
-                st.image(page.get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5), alpha=False).tobytes("png"),
-                         caption=f"{d['name']} — страница PDF {number}")
-                with st.expander("Текст страницы"):
-                    st.text(page.get_text() or "Текстовый слой отсутствует.")
-
+                st.image(page.get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5), alpha=False).tobytes("png"), caption=f"{d['name']} — {tr('Страница PDF')} {number}")
+                with st.expander(lt("Текст страницы", "Бет мәтіні")):
+                    st.text(page.get_text() or lt("Текстовый слой отсутствует.", "Мәтіндік қабат жоқ."))
     with search:
-        term = st.text_input(tr("Ключевое слово или фраза"), placeholder="Например: пандус", key="norm_term")
+        term = st.text_input(tr("Ключевое слово или фраза"), placeholder=lt("Например: уклон пандуса", "Мысалы: пандустың еңісі"), key="norm_term")
         options = ["Все документы"] + [d["name"] for d in documents]
-        scope = st.selectbox(tr("Искать в документе"), options)
+        scope = st.selectbox(tr("Искать в документе"), options, format_func=lambda x: lt("Все документы", "Барлық құжаттар") if x == "Все документы" else x)
         if term.strip():
             needle = " ".join(term.casefold().split())
-            hits = [p for p in pages if (scope == "Все документы" or p["document"] == scope)
-                    and needle in " ".join(p["text"].casefold().split())]
-            st.write(f"Найдено страниц: {len(hits)}")
+            aliases = {
+                "пандустың еңісі": ("пандус", "уклон"), "пандус еңісі": ("пандус", "уклон"),
+                "уклон пандуса": ("пандус", "уклон"), "кіреберіс есігі": ("вход", "двер"),
+                "есіктің ені": ("двер", "ширин"), "есік": ("двер",), "табалдырық": ("порог",),
+                "дәліз": ("коридор",), "баспалдақ": ("лестниц",), "өрт қауіпсіздігі": ("пожар", "безопасност"),
+                "қолжетімділік": ("доступност",), "эвакуация": ("эвакуац",), "бөлме": ("помещен",),
+                "төбе биіктігі": ("высот", "потол"), "айналу аймағы": ("разворот",), "шатыр": ("кровл",),
+                "еңіс": ("уклон",), "ені": ("ширин",), "биіктігі": ("высот",),
+            }
+            stems = aliases.get(needle, ())
+            if stems:
+                st.caption(lt("Дополнительный поиск по терминам: ", "Терминдер бойынша қосымша іздеу: ") + ", ".join(stems))
+            hits = []
+            for p in pages:
+                if scope != "Все документы" and p["document"] != scope:
+                    continue
+                body = " ".join(p["text"].casefold().split())
+                if needle in body or (stems and all(x in body for x in stems)):
+                    hits.append(p)
+            st.metric(lt("Найдено страниц", "Табылған беттер"), len(hits))
             if not hits:
-                st.info("Попробуйте другую форму слова или более короткую фразу.")
+                st.info(lt("Попробуйте другую форму слова или более короткую фразу.", "Сөздің басқа түрін немесе қысқа сөз тіркесін қолданып көріңіз."))
             for hit in hits[:30]:
-                with st.expander(f"{hit['document']} — страница PDF {hit['page']}"):
+                with st.expander(f"📄 {hit['document']} — {tr('Страница PDF')} {hit['page']}"):
                     st.text(hit["text"])
             if len(hits) > 30:
-                st.caption("Показаны первые 30 страниц. Уточните запрос.")
-        st.caption("Поиск работает по текстовому слою PDF, без OCR и без обращения к Gemini.")
+                st.caption(lt("Показаны первые 30 страниц. Уточните запрос.", "Алғашқы 30 бет көрсетілді. Сұрауды нақтылаңыз."))
+        st.caption(lt("Поиск по текстовому слою PDF и словарю терминов, без OCR и Gemini. Совпадения терминов не подтверждают применимость нормы.", "PDF мәтіндік қабаты және терминдер сөздігі бойынша іздеу, OCR және Gemini қолданылмайды. Терминдердің сәйкестігі норманың қолданылуын растамайды."))
     st.stop()
 
 elif menu == "📐 Анализ чертежей":
