@@ -1002,7 +1002,7 @@ st.markdown("""
 
 
 with st.sidebar:
-        st.markdown("""
+    st.markdown("""
     <style>
     .meme67-logo {
         display: flex;
