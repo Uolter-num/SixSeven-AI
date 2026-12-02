@@ -402,7 +402,7 @@ def citation_warning(answer, context):
 
 
 
-CHECK_RULES = """Проверяй каждый предоставленный параметр отдельно, включая площади комнат.
+CHECK_RULES = """Проверяй каждый предоставленный параметр отдельно, включая площади комнат. Один физический параметр в одном месте — одна строка. Для ширины одного коридора объединяй обычный и условный пределы в одной строке. Не добавляй отдельное нарушение для проезда двух колясок, если этот режим не установлен. Не создавай собственное итоговое заключение: программа сформирует его автоматически.
 Не сравнивай площадь с шириной, длиной или минимальными габаритами.
 Например, площадь 4 м² не доказывает соблюдение размеров 1,65 × 1,65 м.
 Если отсутствует размер, необходимый именно для оцениваемого требования, ставь «Недостаточно данных» только в соответствующей строке.
@@ -738,24 +738,57 @@ def reviewed_answer(client, prompt, context, project):
     conflicts = [(d, n, u) for d, n, u in table_bounds if ('более' if d == 'менее' else 'менее', n, u) in recommendation_bounds]
     if conflicts:
         final += "\n\n**Предупреждение автоматической проверки:** обнаружены потенциально противоречивые направления числовых ограничений в таблице и рекомендациях. Сверьте их с нормативным источником перед использованием результата."
-    # Derive the summary from explicit table statuses, not free-form AI prose.
-    counts = count_statuses(final)
+    return localize_report(clean_answer(finalize_report(final, st.session_state["ui_language"] == "kk")))
+
+
+def finalize_report(result, kk=False):
+    # Remove generated conclusions, including headings placed before the table.
+    heading = re.compile(r"^\s*(?:#{1,6}\s*)?(?:\*\*)?(?:\d+[.)]\s*)?(?:Общий вывод|Итоговый вывод|Заключение|Вывод|Сводка статусов таблицы|Жалпы қорытынды|Қорытынды|Кесте мәртебелерінің жиынтығы)(?=\s|[:*]|$)", re.I)
+    kept = []
+    skipping = False
+    for line in result.splitlines():
+        if heading.match(line):
+            skipping = True
+            continue
+        if skipping and (line.lstrip().startswith(('|', '#', '**'))):
+            skipping = False
+        if not skipping:
+            kept.append(line)
+    # Consolidate the specific duplicate corridor requirement only when a base row exists.
+    def cells(line):
+        return [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip('|'))] if line and line.strip().startswith('|') else []
+    def name(c):
+        return re.sub(r'[*`_]', '', c[0]).strip().casefold() if len(c)==4 else ''
+    base = {'ширина коридора', 'дәліздің ені', 'дәліз ені'}
+    for i, line in enumerate(kept):
+        a = cells(line)
+        if name(a) not in base:
+            continue
+        for j, other in enumerate(kept):
+            b = cells(other)
+            n = name(b)
+            if j == i or len(b)!=4 or a[1]!=b[1]:
+                continue
+            if not any(n.startswith(x+' (') for x in base) or not re.search(r'двух коляс|екі.*арба', n):
+                continue
+            # Preserve both requirements; do not silently resolve applicability.
+            a[2] += ('; Шартты талап: ' if kk else '; Условное требование: ') + b[2]
+            sa = normalize_status(re.sub(r'[🟢🔴🟡🔵*`_\ufe0f]', '', a[3]).strip().casefold())
+            sb = normalize_status(re.sub(r'[🟢🔴🟡🔵*`_\ufe0f]', '', b[3]).strip().casefold())
+            if sa != 'не соответствует' and sa != sb:
+                a[3] = '🟡 Деректер жеткіліксіз' if kk else '🟡 Недостаточно данных'
+            kept[i] = '| ' + ' | '.join(a) + ' |'
+            kept[j] = None  # removed below without splitting the table
+    result = '\n'.join(line for line in kept if line is not None)
+    counts = count_statuses(result)
     if not sum(counts.values()):
-        final = re.sub(r"(?im)^\s*(?:#{1,6}\s*|\*\*)?(?:7\.\s*)?(?:Общий вывод|Жалпы қорытынды)[^\n]*[\s\S]*$", "", final)
-        final += "\n\n" + ("### Жалпы қорытынды\n\nМәртебелер кестесі танылмады. Қорытынды жасау мүмкін емес." if st.session_state["ui_language"] == "kk" else "### Общий вывод\n\nТаблица статусов не распознана. Сделать вывод невозможно.")
-    if sum(counts.values()):
-        summary = (f"По таблице предварительной проверки: несоответствия — {counts.get('не соответствует', 0)}; "
-                   f"соответствия — {counts.get('соответствует', 0)}; "
-                   f"недостаточно данных — {counts.get('недостаточно данных', 0)}; "
-                   f"рекомендации — {counts.get('рекомендация', 0)}. "
-                   "Вывод относится только к оценённым параметрам. Нормативные ссылки и применимость требований требуют проверки специалистом. Не является официальной экспертизой.")
-        if st.session_state['ui_language'] == 'kk':
-            summary = (f"Алдын ала тексеру кестесі бойынша: сәйкессіздіктер — {counts['не соответствует']}; сәйкестіктер — {counts['соответствует']}; деректер жеткіліксіз — {counts['недостаточно данных']}; ұсыныстар — {counts['рекомендация']}. Бағаланған параметрлерге ғана қатысты. Нормативтік сілтемелерді маман тексеруі тиіс. Ресми сараптама емес.")
-        pattern = r"(?im)^\s*(?:#{1,6}\s*|\*\*)?(?:7\.\s*)?(Общий вывод|Жалпы қорытынды)[^\n]*[\s\S]*?(?=^#{1,6}\s|^\*\*Предупреждение автоматической проверки|\Z)"
-        final, replaced = re.subn(pattern, lambda m: "### " + m.group(1) + "\n\n" + summary + "\n\n", final, count=1)
-        if not replaced:
-            final += ("\n\n### Кесте мәртебелерінің жиынтығы\n\n" if st.session_state["ui_language"] == "kk" else "\n\n### Сводка статусов таблицы\n\n") + summary
-    return localize_report(clean_answer(final))
+        summary = 'Мәртебелер кестесі танылмады. Қорытынды жасау мүмкін емес.' if kk else 'Таблица статусов не распознана. Сделать вывод невозможно.'
+    elif kk:
+        summary = f"Алдын ала тексеру кестесі бойынша: сәйкессіздіктер — {counts['не соответствует']}; сәйкестіктер — {counts['соответствует']}; деректер жеткіліксіз — {counts['недостаточно данных']}; ұсыныстар — {counts['рекомендация']}. Нәтижелерді маман тексеруі тиіс. Ресми сараптама емес."
+    else:
+        summary = f"По таблице предварительной проверки: несоответствия — {counts['не соответствует']}; соответствия — {counts['соответствует']}; недостаточно данных — {counts['недостаточно данных']}; рекомендации — {counts['рекомендация']}. Вывод относится только к оценённым параметрам. Требуется проверка специалистом. Не является официальной экспертизой."
+    return result.rstrip() + '\n\n### ' + ('Жалпы қорытынды' if kk else 'Итоговый вывод') + '\n\n' + summary
+
 
 
 st.markdown("""
