@@ -1141,6 +1141,74 @@ def navigate_home(destination):
     st.session_state["saved_navigation"] = destination
 
 
+
+# Premium internal workspace skin. No widget keys or processing logic changed.
+if menu != "🏠 Главная":
+    _skin = {
+        "📋 Проверка проекта": ("01", "#a78bfa"),
+        "📐 Анализ чертежей": ("02", "#8eb9ff"),
+        "💬 ИИ-консультант": ("03", "#c4a5ff"),
+        "🧮 Калькуляторы": ("04", "#9ed7d1"),
+        "📚 Библиотека норм": ("05", "#b6a1fa"),
+        "🕒 История проверок": ("06", "#e2b6fa"),
+        "🔄 Сравнение проектов": ("07", "#a6c6ff"),
+    }
+    _number, _accent = _skin.get(menu, ("00", "#a78bfa"))
+    st.markdown("""
+    <style>
+    [data-testid="stMain"] {
+        --ss-accent: ACCENT;
+        background: radial-gradient(ellipse at 90% 0%, #20182f 0%, transparent 45%), #100f18;
+        color: #f1edf9;
+    }
+    [data-testid="stMain"] .block-container {max-width: 1240px; padding-inline: clamp(1rem, 3vw, 3rem);}
+    [data-testid="stMain"] h1, [data-testid="stMain"] h2, [data-testid="stMain"] h3 {color:#f5f0ff; letter-spacing:-.025em; overflow-wrap:anywhere;}
+    [data-testid="stMain"] [data-testid="stCaptionContainer"] {color:#bcb1ce;}
+    [data-testid="stMain"] .project-hero, [data-testid="stMain"] .consult-hero, [data-testid="stMain"] .ss-hero {
+        background: linear-gradient(115deg,#211a35 0%,#171523 68%,#201b32 100%) !important;
+        border:1px solid #514263 !important; border-left:4px solid var(--ss-accent) !important;
+        border-radius:20px !important; padding:clamp(18px,3vw,34px) !important;
+        box-shadow:0 12px 32px #0003; margin-bottom:12px;
+    }
+    [data-testid="stMain"] [data-testid="stHeading"] h2 {border-bottom:1px solid #443653; padding-bottom:12px;}
+    [data-testid="stMain"] .ss-hero h1 {font-size:clamp(24px,3vw,36px); margin:6px 0; padding:0;}
+    [data-testid="stMain"] .ss-hero p {color:#c9bbdf; margin:0;}
+    [data-testid="stMain"] .ss-kicker, [data-testid="stMain"] .project-kicker, [data-testid="stMain"] .consult-kicker {color:var(--ss-accent); font-size:11px; letter-spacing:2px; font-weight:700;}
+    [data-testid="stMain"] .ss-index {display:flex; align-items:center; gap:12px; color:#c8b9e4; font-size:11px; letter-spacing:2px; margin-bottom:2px;}
+    [data-testid="stMain"] .ss-index b {color:var(--ss-accent); border:1px solid #55476c; border-radius:8px; padding:5px 9px;}
+    [data-testid="stMain"] .ss-index i {height:1px; background:linear-gradient(90deg,#55476c,transparent); flex:1;}
+    [data-testid="stMain"] [data-testid="stMetric"] {background:linear-gradient(145deg,#211b32,#171522) !important; border:1px solid #443653 !important; border-radius:15px !important; padding:18px !important;}
+    [data-testid="stMain"] [data-testid="stMetricValue"] {color:#f2eaff; font-weight:700;}
+    [data-testid="stMain"] [data-testid="stMetricLabel"] {color:#cbbddd;}
+    [data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] {border-color:#443653; border-radius:16px;}
+    [data-testid="stMain"] [data-testid="stExpander"] details {background:#191624; border:1px solid #443653; border-radius:12px;}
+    [data-testid="stMain"] [data-testid="stExpander"] summary {padding:12px;}
+    [data-testid="stMain"] [data-testid="stButton"] button, [data-testid="stMain"] [data-testid="stDownloadButton"] button {border:1px solid #58466e; border-radius:11px; min-height:44px; font-weight:600; white-space:normal;}
+    [data-testid="stMain"] button[kind="primary"], [data-testid="stMain"] button[data-testid="stBaseButton-primary"] {background:linear-gradient(110deg,#6847b1,#493080); color:white; border-color:#9675d5;}
+    [data-testid="stMain"] button:not(:disabled):hover {border-color:var(--ss-accent);}
+    [data-testid="stMain"] button:focus-visible {outline:2px solid var(--ss-accent); outline-offset:2px;}
+    [data-testid="stMain"] [data-baseweb="input"], [data-testid="stMain"] [data-baseweb="textarea"], [data-testid="stMain"] [data-baseweb="select"] > div {background:#1b1828; border-color:#514263; border-radius:10px; color:#f2edf9;}
+    [data-testid="stMain"] textarea, [data-testid="stMain"] input {color:#f2edf9;}
+    [data-testid="stMain"] [data-testid="stFileUploaderDropzone"] {background:#1b1829 !important; border:1px dashed #8067a6 !important; border-radius:16px !important; padding:20px;}
+    [data-testid="stMain"] [data-testid="stChatMessage"] {background:#1b1728 !important; border:1px solid #453653 !important; border-radius:16px !important; padding:16px;}
+    [data-testid="stMain"] [data-testid="stChatInput"] {border-radius:14px;}
+    [data-testid="stMain"] [data-testid="stMarkdownContainer"] table {border-collapse:separate; border-spacing:0; border:1px solid #493b5a; border-radius:12px; overflow:hidden;}
+    [data-testid="stMain"] [data-testid="stMarkdownContainer"] th {background:#322548; color:#f4eaff;}
+    [data-testid="stMain"] [data-testid="stMarkdownContainer"] td {border-color:#443653; color:#eae4f4;}
+    [data-testid="stMain"] [data-testid="stMarkdownContainer"] tr:nth-child(even) td {background:#1d192b;}
+    [data-testid="stMain"] [data-testid="stTabs"] [role="tablist"] {gap:8px; border-bottom:1px solid #443653;}
+    [data-testid="stMain"] [data-testid="stTabs"] [role="tab"] {padding:10px 14px; white-space:normal;}
+    [data-testid="stMain"] [class*="st-key-calc_card_"] {border-color:#514263 !important; border-radius:16px !important; background:linear-gradient(145deg,#242039,#171624) !important;}
+    [data-testid="stMain"] hr {border-color:#443653;}
+    @media(max-width:640px) {
+        [data-testid="stMain"] .block-container {padding-inline:1rem;}
+        [data-testid="stMain"] .project-hero h1, [data-testid="stMain"] .consult-hero h1 {font-size:25px;}
+        [data-testid="stMain"] [data-testid="stMetric"] {padding:12px !important;}
+    }
+    </style>
+    """.replace("ACCENT", _accent), unsafe_allow_html=True)
+    st.markdown(f'<div class="ss-index"><b>{_number} / 07</b> SIXSEVEN AI · ARCHITECTURE INTELLIGENCE <i></i></div>', unsafe_allow_html=True)
+
 if menu == "🏠 Главная":
     city_path = Path(__file__).parent / "city_component"
     if (city_path / "index.html").is_file():
@@ -1165,7 +1233,7 @@ elif menu == "📚 Библиотека норм":
     def lt(ru, kk):
         return kk if kk_lib else ru
 
-    st.markdown(f"""<div style="background:linear-gradient(120deg,#29203e,#171525);border:1px solid #55406f;border-radius:18px;padding:24px;margin-bottom:12px"><div style="color:#b99af4;letter-spacing:3px;font-size:11px">SIXSEVEN AI · KNOWLEDGE LIBRARY</div><h1 style="color:#f4edff;font-size:30px;margin:8px 0">{tr('📚 Библиотека строительных норм')}</h1><p style="color:#c9bbdf">{tr('Учебная база. Актуальность редакций необходимо проверять отдельно.')}</p></div>""", unsafe_allow_html=True)
+    st.markdown(f"""<div class="ss-hero" style="background:linear-gradient(120deg,#29203e,#171525);border:1px solid #55406f;border-radius:18px;padding:24px;margin-bottom:12px"><div style="color:#b99af4;letter-spacing:3px;font-size:11px">SIXSEVEN AI · KNOWLEDGE LIBRARY</div><h1 style="color:#f4edff;font-size:30px;margin:8px 0">{tr('📚 Библиотека строительных норм')}</h1><p style="color:#c9bbdf">{tr('Учебная база. Актуальность редакций необходимо проверять отдельно.')}</p></div>""", unsafe_allow_html=True)
     a, b = st.columns(2)
     a.metric(tr("Документов"), len(documents))
     b.metric(tr("Страниц PDF"), total_pages)
