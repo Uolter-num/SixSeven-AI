@@ -1764,71 +1764,76 @@ st.markdown(f"""
 <div class="project-hero"><div class="project-kicker">SIXSEVEN AI · PROJECT WORKSPACE</div><h1>{workspace_title}</h1><p>{workspace_subtitle}</p><div class="project-steps">{''.join(f'<span>{step}</span>' for step in workspace_steps)}</div></div>
 """, unsafe_allow_html=True)
 
-description = st.text_area(
-    tr("Введите описание проекта"),
-    height=180,
-    placeholder=tr("Например: ширина входной двери 800 мм, высота порога 30 мм.")
-)
+st.markdown('\n<style>\n[data-testid="stMain"] .block-container {max-width:1500px; padding-top:2.5rem;}\n[data-testid="stMain"] .project-hero {position:relative; overflow:hidden; min-height:190px; background:linear-gradient(100deg,#181323 0%,#20182e 55%,#151320 100%) !important;}\n.project-hero h1,.project-hero p,.project-kicker,.project-steps {position:relative;z-index:1;}\n.project-hero p {max-width:65%;}\n.project-hero::after {content:"";position:absolute;right:0;top:0;width:45%;height:100%;opacity:.65;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20500%20240%22%3E%3Cg%20fill%3D%22%23211a35%22%20stroke%3D%22%23a58ae0%22%20stroke-width%3D%221.2%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M70%20185%20270%20225%20460%20135%20260%2098Z%22%2F%3E%3Cpath%20d%3D%22M95%20175V85L260%20120V210Z%20M260%20120%20420%2042V132L260%20210Z%20M95%2085%20255%208%20420%2042%20260%20120Z%22%2F%3E%3Cpath%20d%3D%22M125%20180V106L230%20128V202M285%20197V125L395%2071V144%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M95%20115%20260%20150%20420%2072M95%20145%20260%20180%20420%20102M150%2097V187M205%20108V198M310%2096V185M365%2069V159%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M55%20194%20270%20239%20480%20140M55%20205%20270%20250%20480%20151%22%20fill%3D%22none%22%20opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center right / contain no-repeat;pointer-events:none;}\n.project-steps span {background:#211b30e8!important;border-color:#665187!important;padding:13px!important;}\n[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] {background:linear-gradient(145deg,#1d192a,#14131e);border:1px solid #514263;border-radius:18px;}\n.ss-panel-title {font-size:20px;font-weight:700;color:#f5edff;padding:4px 0 12px;border-bottom:1px solid #463957;}\n.ss-empty {min-height:300px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#b9abc9;padding:24px;background:repeating-linear-gradient(0deg,transparent,transparent 27px,#8b6cbd0c 28px),repeating-linear-gradient(90deg,transparent,transparent 27px,#8b6cbd0c 28px);border:1px dashed #514263;border-radius:12px;}\n.ss-empty strong {color:#e5d8ff;font-size:20px;margin:16px 0 8px;}\n@media(max-width:700px){.project-hero p{max-width:100%;}.project-hero::after{opacity:.18;width:80%;}}\n</style>\n', unsafe_allow_html=True)
+project_left, project_right = st.columns([0.85, 1.35], gap="medium")
+with project_left:
+    with st.container(border=True):
+        st.markdown('<div class="ss-panel-title">◇ &nbsp; ' + ("Бастапқы деректер" if kk_workspace else "Исходные данные") + '</div>', unsafe_allow_html=True)
+        description = st.text_area(
+            tr("Введите описание проекта"),
+            height=180,
+            placeholder=tr("Например: ширина входной двери 800 мм, высота порога 30 мм.")
+        )
 
-uploaded = st.file_uploader(
-    tr("Или загрузите проект в формате PDF"),
-    type=["pdf"]
-)
+        uploaded = st.file_uploader(
+            tr("Или загрузите проект в формате PDF"),
+            type=["pdf"]
+        )
 
-st.caption(
-    tr("Используйте только учебные материалы без персональных "
-    "и конфиденциальных данных. Текст отправляется в Gemini.")
-)
+        st.caption(
+            tr("Используйте только учебные материалы без персональных "
+            "и конфиденциальных данных. Текст отправляется в Gemini.")
+        )
 
-consent = st.checkbox(
-    tr("Разрешаю отправку учебного текста в Gemini")
-)
+        consent = st.checkbox(
+            tr("Разрешаю отправку учебного текста в Gemini")
+        )
 
-if st.button(tr("Проверить проект"), type="primary", use_container_width=True):
-    st.session_state.pop("result", None)
-    project = description.strip()
+        if st.button(tr("Проверить проект"), type="primary", use_container_width=True):
+            st.session_state.pop("result", None)
+            project = description.strip()
 
-    if not consent:
-        st.warning(tr("Подтвердите отправку текста."))
+            if not consent:
+                st.warning(tr("Подтвердите отправку текста."))
 
-    elif not project and uploaded is None:
-        st.warning(tr("Введите описание или загрузите PDF."))
+            elif not project and uploaded is None:
+                st.warning(tr("Введите описание или загрузите PDF."))
 
-    else:
-        try:
-            if uploaded is not None:
-                with pymupdf.open(
-                    stream=uploaded.getvalue(),
-                    filetype="pdf"
-                ) as doc:
-                    extracted = "\n".join(
-                        p.get_text() for p in doc
-                    )
+            else:
+                try:
+                    if uploaded is not None:
+                        with pymupdf.open(
+                            stream=uploaded.getvalue(),
+                            filetype="pdf"
+                        ) as doc:
+                            extracted = "\n".join(
+                                p.get_text() for p in doc
+                            )
 
-                if not extracted.strip():
-                    st.warning(
-                        "PDF не содержит читаемого текста. "
-                        "Введите размеры вручную."
-                    )
+                        if not extracted.strip():
+                            st.warning(
+                                "PDF не содержит читаемого текста. "
+                                "Введите размеры вручную."
+                            )
 
-                project += "\n" + extracted
+                        project += "\n" + extracted
 
-            if not project.strip():
-                st.stop()
+                    if not project.strip():
+                        st.stop()
 
-            with st.spinner(tr("ИИ анализирует проект и повторно проверяет ответ...")):
-                context = find_norms(project[:20000])
+                    with st.spinner(tr("ИИ анализирует проект и повторно проверяет ответ...")):
+                        context = find_norms(project[:20000])
 
-                if not context:
-                    st.warning(tr("Подходящие нормы не найдены."))
-                    st.stop()
+                        if not context:
+                            st.warning(tr("Подходящие нормы не найдены."))
+                            st.stop()
 
-                client = genai.Client(
-                    api_key=st.secrets["GEMINI_API_KEY"]
-                )
+                        client = genai.Client(
+                            api_key=st.secrets["GEMINI_API_KEY"]
+                        )
 
                 
-                prompt = f"""
+                        prompt = f"""
 Ты SixSeven AI — учебный ИИ-ассистент
 по строительным нормам Республики Казахстан.
 
@@ -1908,38 +1913,42 @@ if st.button(tr("Проверить проект"), type="primary", use_containe
 """
 
 
-                answer = reviewed_answer(client, prompt, context, project[:20000])
-                st.session_state["result"] = answer
-                st.session_state["sources"] = context
-                save_check("Проект", answer, context, project[:20000])
-                st.session_state["report_project"] = project[:20000]
-                st.rerun()
+                        answer = reviewed_answer(client, prompt, context, project[:20000])
+                        st.session_state["result"] = answer
+                        st.session_state["sources"] = context
+                        save_check("Проект", answer, context, project[:20000])
+                        st.session_state["report_project"] = project[:20000]
+                        st.rerun()
 
-        except Exception as e:
-            st.error(
-                "Не удалось выполнить анализ. "
-                "Проверьте интернет, доступ к API и модель."
+                except Exception as e:
+                    st.error(
+                        "Не удалось выполнить анализ. "
+                        "Проверьте интернет, доступ к API и модель."
+                    )
+                    # Не показываем внутренние сведения API пользователю.
+
+with project_right:
+    with st.container(border=True):
+        st.markdown('<div class="ss-panel-title">◎ &nbsp; ' + tr("Результат проверки") + '</div>', unsafe_allow_html=True)
+        if "result" in st.session_state:
+            st.success(tr("Ответ ИИ получен"))
+            show_statistics(st.session_state["result"])
+            st.markdown(st.session_state["result"])
+
+            with st.expander(tr("Использованные фрагменты норм")):
+                st.text(st.session_state["sources"])
+
+            st.download_button(
+                tr("Скачать отчёт"),
+                data=st.session_state["result"].encode("utf-8-sig"),
+                file_name="SixSeven_report.txt",
+                mime="text/plain"
             )
-            # Не показываем внутренние сведения API пользователю.
 
-if "result" in st.session_state:
-    st.divider()
-    st.success(tr("Ответ ИИ получен"))
-    st.header(tr("Результат проверки"))
-    show_statistics(st.session_state["result"])
-    st.markdown(st.session_state["result"])
+            pdf_download(st.session_state["result"], "Проверка проекта", "project", st.session_state.get("report_project", ""), st.session_state["sources"])
 
-    with st.expander(tr("Использованные фрагменты норм")):
-        st.text(st.session_state["sources"])
-
-    st.download_button(
-        tr("Скачать отчёт"),
-        data=st.session_state["result"].encode("utf-8-sig"),
-        file_name="SixSeven_report.txt",
-        mime="text/plain"
-    )
-
-    pdf_download(st.session_state["result"], "Проверка проекта", "project", st.session_state.get("report_project", ""), st.session_state["sources"])
+        else:
+            st.markdown('<div class="ss-empty"><span style="font-size:42px;color:#a78bfa">◎</span><strong>' + ("Талдауға дайын" if kk_workspace else "Готово к анализу") + '</strong><span>' + ("Жоба деректерін енгізіп, тексеруді бастаңыз." if kk_workspace else "Введите данные проекта и запустите проверку.") + '</span></div>', unsafe_allow_html=True)
 
 st.divider()
 st.caption(
