@@ -1765,6 +1765,20 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 st.markdown('\n<style>\n[data-testid="stMain"] .block-container {max-width:1500px; padding-top:2.5rem;}\n[data-testid="stMain"] .project-hero {position:relative; overflow:hidden; min-height:190px; background:linear-gradient(100deg,#181323 0%,#20182e 55%,#151320 100%) !important;}\n.project-hero h1,.project-hero p,.project-kicker,.project-steps {position:relative;z-index:1;}\n.project-hero p {max-width:65%;}\n.project-hero::after {content:"";position:absolute;right:0;top:0;width:45%;height:100%;opacity:.65;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20500%20240%22%3E%3Cg%20fill%3D%22%23211a35%22%20stroke%3D%22%23a58ae0%22%20stroke-width%3D%221.2%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M70%20185%20270%20225%20460%20135%20260%2098Z%22%2F%3E%3Cpath%20d%3D%22M95%20175V85L260%20120V210Z%20M260%20120%20420%2042V132L260%20210Z%20M95%2085%20255%208%20420%2042%20260%20120Z%22%2F%3E%3Cpath%20d%3D%22M125%20180V106L230%20128V202M285%20197V125L395%2071V144%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M95%20115%20260%20150%20420%2072M95%20145%20260%20180%20420%20102M150%2097V187M205%20108V198M310%2096V185M365%2069V159%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M55%20194%20270%20239%20480%20140M55%20205%20270%20250%20480%20151%22%20fill%3D%22none%22%20opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center right / contain no-repeat;pointer-events:none;}\n.project-steps span {background:#211b30e8!important;border-color:#665187!important;padding:13px!important;}\n[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] {background:linear-gradient(145deg,#1d192a,#14131e);border:1px solid #514263;border-radius:18px;}\n.ss-panel-title {font-size:20px;font-weight:700;color:#f5edff;padding:4px 0 12px;border-bottom:1px solid #463957;}\n.ss-empty {min-height:300px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#b9abc9;padding:24px;background:repeating-linear-gradient(0deg,transparent,transparent 27px,#8b6cbd0c 28px),repeating-linear-gradient(90deg,transparent,transparent 27px,#8b6cbd0c 28px);border:1px dashed #514263;border-radius:12px;}\n.ss-empty strong {color:#e5d8ff;font-size:20px;margin:16px 0 8px;}\n@media(max-width:700px){.project-hero p{max-width:100%;}.project-hero::after{opacity:.18;width:80%;}}\n</style>\n', unsafe_allow_html=True)
+st.markdown("""<style>
+.project-hero {min-height:0!important;padding:16px 24px!important;}
+.project-steps {margin-top:10px!important;}
+.project-steps span {padding:8px 12px!important;}
+.ss-dash {display:flex;align-items:center;gap:20px;padding:18px 0;flex-wrap:wrap;}
+.ss-ring {width:142px;height:142px;border-radius:50%;display:grid;place-items:center;flex:none;box-shadow:0 0 24px #9b70ef22;}
+.ss-ring>div {width:110px;height:110px;border-radius:50%;background:#191525;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.ss-ring b {font-size:34px;color:#fff;line-height:1.1;}.ss-ring small {color:#c7b9df;}
+.ss-stats {flex:1;min-width:190px;display:grid;gap:8px;}
+.ss-stat {display:flex;align-items:center;gap:9px;border:1px solid #493c60;background:#211b30;border-radius:10px;padding:9px 12px;color:#eee5ff;}
+.ss-stat i {width:9px;height:9px;border-radius:50%;flex:none;}.ss-stat span {flex:1;font-size:13px;}.ss-stat b {font-size:21px;}
+[data-testid="stMain"] [data-testid="stDownloadButton"] button {width:100%;border-color:#8062b7;background:#282039;}
+@media(max-width:700px){.ss-dash{justify-content:center}.ss-stats{width:100%;}}
+</style>""", unsafe_allow_html=True)
 project_left, project_right = st.columns([0.85, 1.35], gap="medium")
 with project_left:
     with st.container(border=True):
@@ -1931,24 +1945,38 @@ with project_right:
     with st.container(border=True):
         st.markdown('<div class="ss-panel-title">◎ &nbsp; ' + tr("Результат проверки") + '</div>', unsafe_allow_html=True)
         if "result" in st.session_state:
+            counts = count_statuses(st.session_state["result"])
+            total = sum(counts.values())
+            categories = [("соответствует", "Соответствуют", "#22c55e"), ("не соответствует", "Несоответствия", "#ef4444"), ("недостаточно данных", "Недостаточно данных", "#eab308"), ("рекомендация", "Рекомендации", "#60a5fa")]
+            from html import escape as html_escape
+            segments = []
+            cards = []
+            pos = 0
+            for key, label, color in categories:
+                n = counts[key]
+                end = pos + (100*n/total if total else 0)
+                if n:
+                    segments.append(f'{color} {pos:.5f}% {end:.5f}%')
+                pos = end
+                cards.append(f'<div class="ss-stat"><i style="background:{color}"></i><span>{html_escape(tr(label))}</span><b>{n}</b></div>')
+            gradient = ','.join(segments) or '#393047 0% 100%'
+            st.markdown(f'<div class="ss-dash"><div class="ss-ring" style="background:conic-gradient({gradient})"><div><b>{total}</b><small>{"Жолдар" if kk_workspace else "Строк"}</small></div></div><div class="ss-stats">{"".join(cards)}</div></div>', unsafe_allow_html=True)
+            st.caption(tr("Доли рассчитаны по распознанным строкам таблицы ИИ, а не по всем требованиям к зданию. Это не оценка безопасности или официального соответствия проекта."))
             st.success(tr("Ответ ИИ получен"))
-            show_statistics(st.session_state["result"])
-            st.markdown(st.session_state["result"])
-
-            with st.expander(tr("Использованные фрагменты норм")):
-                st.text(st.session_state["sources"])
-
-            st.download_button(
-                tr("Скачать отчёт"),
-                data=st.session_state["result"].encode("utf-8-sig"),
-                file_name="SixSeven_report.txt",
-                mime="text/plain"
-            )
-
-            pdf_download(st.session_state["result"], "Проверка проекта", "project", st.session_state.get("report_project", ""), st.session_state["sources"])
-
         else:
             st.markdown('<div class="ss-empty"><span style="font-size:42px;color:#a78bfa">◎</span><strong>' + ("Талдауға дайын" if kk_workspace else "Готово к анализу") + '</strong><span>' + ("Жоба деректерін енгізіп, тексеруді бастаңыз." if kk_workspace else "Введите данные проекта и запустите проверку.") + '</span></div>', unsafe_allow_html=True)
+
+if "result" in st.session_state:
+    with st.container(border=True):
+        st.markdown('<div class="ss-panel-title">▤ &nbsp; ' + ("Толық есеп" if kk_workspace else "Подробный отчёт") + '</div>', unsafe_allow_html=True)
+        st.markdown(st.session_state["result"])
+        left_download, right_download = st.columns(2)
+        with left_download:
+            st.download_button(tr("Скачать отчёт"), data=st.session_state["result"].encode("utf-8-sig"), file_name="SixSeven_report.txt", mime="text/plain", use_container_width=True)
+        with right_download:
+            pdf_download(st.session_state["result"], "Проверка проекта", "project", st.session_state.get("report_project", ""), st.session_state["sources"])
+        with st.expander(tr("Использованные фрагменты норм")):
+            st.text(st.session_state["sources"])
 
 st.divider()
 st.caption(
