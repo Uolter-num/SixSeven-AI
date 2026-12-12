@@ -1110,7 +1110,7 @@ with st.sidebar:
                 </svg>
             </div>
         </div>
-        <div style="font-size:23px; font-weight:700;">
+        <div class="ss-brand-name" style="font-size:23px; font-weight:700;">
             SixSeven AI
         </div>
         <div style="color:#A78BFA; font-size:12px;">
@@ -1124,6 +1124,8 @@ with st.sidebar:
     st.radio("Тема / Тақырып", ["dark", "light"],
              format_func=lambda x: ("🌙 Қараңғы" if x == "dark" else "☀️ Ашық") if st.session_state.get("ui_language") == "kk" else ("🌙 Тёмная" if x == "dark" else "☀️ Светлая"),
              horizontal=True, key="ss_color_theme")
+    if st.session_state.get("ss_color_theme") == "light":
+        st.markdown('<style>\nhtml body .stApp [data-testid="stSidebar"] div[style*="font-size:23px"] {color:#4d367e!important; -webkit-text-fill-color:#4d367e!important;}\nhtml body .stApp :is([data-testid="stNumberInput"], [data-testid="stSelectbox"]) button {background:#ded7eb!important;color:#62449c!important;border-color:#b9a9d0!important;}\nhtml body .stApp :is([data-testid="stNumberInput"], [data-testid="stSelectbox"]) button svg {fill:currentColor!important;color:#62449c!important;}\nhtml body .stApp [data-baseweb="select"] :is([role="button"],div):has(>svg) {background:#ded7eb!important;color:#62449c!important;}\nhtml body .stApp [data-baseweb="select"] svg {fill:#62449c!important;}\nhtml body .stApp details > summary,html body .stApp details[open] > summary {background:#e3ddeb!important;color:#30283f!important;}\nhtml body .stApp details > summary * {color:#30283f!important;}\nhtml body .stApp :is([data-baseweb="radio"],[data-baseweb="checkbox"]) label:has(input:not(:checked)) > div:first-child,html body .stApp :is([data-baseweb="radio"],[data-baseweb="checkbox"]):has(input:not(:checked)) > div:first-child {background:#f3f1f7!important;border:1px solid #9e8dbb!important;}\nhtml body .stApp :is([data-baseweb="textarea"],[data-baseweb="input"],[data-baseweb="base-input"]) {border:1px solid #b9a9d0!important;background:#f3f1f7!important;box-shadow:none!important;}\nhtml body .stApp [class*="st-key-calc_card_"] div[style*="color:#b8a9ce"] {color:#514365!important;}\nhtml body .stApp [data-testid="stCaptionContainer"] :is(p,span) {color:#62586f!important;opacity:1!important;}\nhtml body .stApp .project-hero::after {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20500%20240%22%3E%3Cg%20stroke%3D%22%238673ae%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M65%20185%20270%20229%20465%20137%20260%2096Z%22%20fill%3D%22%23c8bedb%22%20opacity%3D%22.6%22%2F%3E%3Cpath%20d%3D%22M95%20175V85L260%20120V210Z%22%20fill%3D%22%23e4ddee%22%2F%3E%3Cpath%20d%3D%22M260%20120%20420%2042V132L260%20210Z%22%20fill%3D%22%23c4b5df%22%2F%3E%3Cpath%20d%3D%22M95%2085%20255%208%20420%2042%20260%20120Z%22%20fill%3D%22%23f6f3fa%22%2F%3E%3Cpath%20d%3D%22M95%20115%20260%20150%20420%2072M95%20145%20260%20180%20420%20102M150%2097V187M205%20108V198M310%2096V185M365%2069V159%22%20fill%3D%22none%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")!important;opacity:.82!important;}\n@media(max-width:700px){html body .stApp .project-hero::after {opacity:.18!important;}}\n</style>', unsafe_allow_html=True)
     if st.session_state.get("ss_color_theme") == "light":
         st.markdown('\n<style>\nhtml body .stApp, html body [data-testid="stMain"], html body [data-testid="stHeader"] {background:#e9e7ef!important;color:#30283f!important;}\nhtml body [data-testid="stSidebar"] {background:linear-gradient(160deg,#e5e0ed,#dcd7e6)!important;border-color:#c5bad6!important;color:#30283f!important;}\nhtml body .stApp {--text-color:#30283f;--background-color:#e9e7ef;--secondary-background-color:#f3f1f7;--primary-color:#7655b2;color-scheme:light;}\nhtml body .stApp :is(h1,h2,h3,h4,h5,p,label,small,li,summary,[data-testid="stMetricValue"],[data-testid="stMetricLabel"],[data-testid="stWidgetLabel"],[data-testid="stCaptionContainer"],.ss-panel-title,.ss-empty,.ss-empty strong,.ss-ring b,.ss-ring small,.ss-stat,.ss-index,.ss-kicker,.project-kicker,.consult-kicker) {color:#30283f!important;}\nhtml body .stApp :is([data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p,.ss-index,.ss-ring small) {color:#62586f!important;}\nhtml body .stApp :is(.project-hero,.consult-hero,.ss-hero,.hero67) {background:linear-gradient(120deg,#f3f1f7,#ded7eb)!important;border-color:#b9a9d0!important;box-shadow:0 8px 24px #59477812!important;}\nhtml body .stApp .project-hero::after {opacity:.23!important;}\nhtml body .stApp :is([data-testid="stVerticalBlockBorderWrapper"],[data-testid="stMetric"],[data-testid="stChatMessage"],[data-testid="stFileUploaderDropzone"],details,.ss-stat,.ss-ring>div,.project-steps span,.ss-empty) {background:#f3f1f7!important;border-color:#c5bad6!important;color:#30283f!important;}\nhtml body .stApp :is(textarea,input:not([type=checkbox]):not([type=radio]),[data-baseweb="input"],[data-baseweb="base-input"],[data-baseweb="select"]>div,[data-testid="stChatInput"],[data-testid="stChatInput"]>div) {background:#f3f1f7!important;color:#30283f!important;border-color:#b9a9d0!important;caret-color:#30283f!important;}\nhtml body .stApp :is(textarea,input)::placeholder {color:#746982!important;}\nhtml body .stApp :is([data-testid="stButton"],[data-testid="stDownloadButton"],[data-testid="stFileUploaderDropzone"]) button {background:#e3ddeb!important;color:#30283f!important;border-color:#b9a9d0!important;}\nhtml body .stApp button[kind="primary"],html body .stApp button[data-testid="stBaseButton-primary"] {background:linear-gradient(110deg,#7655b2,#62449c)!important;color:#fff!important;border-color:#7655b2!important;}\nhtml body .stApp button[kind="primary"] p,html body .stApp button[data-testid="stBaseButton-primary"] p {color:#fff!important;}\nhtml body .stApp button:disabled {opacity:.55!important;}\nhtml body .stApp :is(th,td) {color:#30283f!important;border-color:#c5bad6!important;background:#f3f1f7!important;}\nhtml body .stApp th {background:#ded7eb!important;}\nhtml body .stApp :is(a,.meme67-digit,.logo67) {color:#62449c!important;}\nhtml body .stApp .meme67-hand path {fill:#e0d6ef;stroke:#7655b2;}\nhtml body .stApp :is(hr,.ss-panel-title) {border-color:#c5bad6!important;}\nhtml body .stApp [data-testid="stAlert"] p {color:#30283f!important;}\nhtml body [data-baseweb="popover"],html body [role="listbox"],html body [role="option"] {background:#f3f1f7!important;color:#30283f!important;}\nhtml body .stApp [data-testid="stMarkdownContainer"] div[style*="max-height:340px"] {background:#f3f1f7!important;border-color:#c5bad6!important;color:#30283f!important;}\n</style>', unsafe_allow_html=True)
     if st.session_state.get("ss_color_theme") == "light":
@@ -1637,28 +1639,29 @@ elif menu == "🧮 Калькуляторы":
         from matplotlib.figure import Figure
         from matplotlib.backends.backend_agg import FigureCanvasAgg
         from matplotlib.patches import Arc
-        fig = Figure(figsize=(9, 4.5), facecolor="#181a2c")
+        light_theme = st.session_state.get("ss_color_theme") == "light"
+        fig = Figure(figsize=(9, 4.5), facecolor=("#f3f1f7" if light_theme else "#181a2c"))
         FigureCanvasAgg(fig)
-        ax = fig.add_subplot(111, facecolor="#181a2c")
+        ax = fig.add_subplot(111, facecolor=("#f3f1f7" if light_theme else "#181a2c"))
         xs, ys = zip(*points)
-        ax.plot(xs, ys, color="#b49aff", linewidth=2)
+        ax.plot(xs, ys, color=("#7655b2" if light_theme else "#b49aff"), linewidth=2)
         if closed:
             ax.fill(xs, ys, color="#8b5cf6", alpha=.18)
         for segment in extra:
             x, y = zip(*segment)
-            ax.plot(x, y, color="#b49aff", linewidth=1.5)
+            ax.plot(x, y, color=("#7655b2" if light_theme else "#b49aff"), linewidth=1.5)
         for x, y, label in labels:
-            ax.annotate(label, (x,y), xytext=(0, 8), textcoords="offset points", ha="center", color="#eee8ff", fontsize=10)
+            ax.annotate(label, (x,y), xytext=(0, 8), textcoords="offset points", ha="center", color=("#30283f" if light_theme else "#eee8ff"), fontsize=10)
         for start, end, offset, label in dimensions:
             a = (start[0]+offset[0], start[1]+offset[1])
             b = (end[0]+offset[0], end[1]+offset[1])
             for u,v in ((start,a),(end,b)):
-                ax.plot([u[0],v[0]],[u[1],v[1]],color="#9386b9",linewidth=.8)
-            ax.annotate("", xy=b, xytext=a, arrowprops=dict(arrowstyle="<->",color="#ddd6fe",lw=1))
-            ax.annotate(label, ((a[0]+b[0])/2,(a[1]+b[1])/2), xytext=(0,5), textcoords="offset points",ha="center",color="#eee8ff",fontsize=9)
+                ax.plot([u[0],v[0]],[u[1],v[1]],color=("#8673ae" if light_theme else "#9386b9"),linewidth=.8)
+            ax.annotate("", xy=b, xytext=a, arrowprops=dict(arrowstyle="<->",color=("#62449c" if light_theme else "#ddd6fe"),lw=1))
+            ax.annotate(label, ((a[0]+b[0])/2,(a[1]+b[1])/2), xytext=(0,5), textcoords="offset points",ha="center",color=("#30283f" if light_theme else "#eee8ff"),fontsize=9)
         if angle is not None and angle > 0:
             r = max(xs)*.16
-            ax.add_patch(Arc((0,0),2*r,2*r,theta1=0,theta2=angle,color="#ddd6fe"))
+            ax.add_patch(Arc((0,0),2*r,2*r,theta1=0,theta2=angle,color=("#62449c" if light_theme else "#ddd6fe")))
         ax.set_aspect("equal", adjustable="box")
         ax.margins(.20)
         ax.axis("off")
