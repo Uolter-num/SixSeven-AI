@@ -97,6 +97,18 @@ svg { width: 100%; max-width: 820px; margin: 0 auto; display: block; }
 .spinner {display:inline-block;width:12px;height:12px;border:2px solid #7656a0;border-top-color:#f1eaff;border-radius:50%;animation:spin .7s linear infinite;margin-right:8px;}
 @keyframes spin {to {transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+
+body.light {color:#30283f;}
+body.light .city {background:radial-gradient(ellipse at top,#f3f1f7,#ded7eb 75%);border-color:#b9a9d0;}
+body.light .eyebrow,body.light .stats b {color:#62449c;}
+body.light .subtitle {color:#62586f;}
+body.light .info,body.light .mobile-menu button {background:#f3f1f7;color:#30283f;border-color:#b9a9d0;}
+body.light .stats {border-color:#c5bad6;}
+body.light #ground stop:first-child {stop-color:#c9bddb;}
+body.light #ground stop:last-child {stop-color:#a99abd;}
+body.light .label {fill:#f3f1f7;stroke:#7655b2;}
+body.light .name {fill:#30283f;}
+body.light .city-label:hover rect,body.light .city-label:focus-visible rect,body.light .city-label.selected rect {fill:#ded7eb;stroke:#7655b2;}
 </style>
 </head>
 <body>
@@ -432,6 +444,7 @@ function resetPending() {
   document.getElementById("info").textContent = translations[language].hint;
 }
 function render(args = {}) {
+  document.body.classList.toggle("light", args.theme === "light");
   resetPending();
   const lang = String(args.lang || "ru").toLowerCase();
   language = ["kk", "kz", "қазақша", "қазақ тілі"].includes(lang)
